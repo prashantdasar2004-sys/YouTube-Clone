@@ -7,7 +7,8 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
-import API from "../services/api";
+import API, { oauthLoginUser } from "../services/api";
+
 
 const Login = () => {
   const navigate = useNavigate();
@@ -105,15 +106,41 @@ const Login = () => {
     }
   };
 
-  const handleGoogleLogin = () => {
-    toast.error("Google login not configured yet");
-    // TODO: Implement Google OAuth
+  const handleGoogleLogin = async () => {
+    try {
+      setLoading(true);
+      const { auth, googleProvider, isFirebaseInitialized } = await import("../firebase");
+      if (!isFirebaseInitialized()) {
+        toast.error("Google OAuth requires Firebase config in client/.env");
+        setLoading(false);
+        return;
+      }
+      const { signInWithPopup } = await import("firebase/auth");
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+
+      const res = await oauthLoginUser({
+        email: user.email,
+        fullName: user.displayName,
+        profilePic: user.photoURL,
+      });
+
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      toast.success("Google login successful!");
+      navigate("/");
+    } catch (error) {
+      console.error("Google OAuth error:", error);
+      toast.error(error.response?.data?.message || error.message || "Google login failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGithubLogin = () => {
-    toast.error("GitHub login not configured yet");
-    // TODO: Implement GitHub OAuth
+    toast.error("GitHub login requires OAuth configuration in client/.env");
   };
+
 
   return (
     <div className="min-h-screen bg-[#ededed] flex items-center justify-center px-4 py-8">

@@ -312,18 +312,8 @@
 //                 )
 //               )}
 //             </div>
-//           )}
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-
-// export default
-// Subscriptions;
-
-
 import { useEffect, useState } from "react";
+
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard"; // Import the reusable component

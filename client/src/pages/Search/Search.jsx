@@ -253,17 +253,8 @@
 //               )
 //             )
 //           )}
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-
-// export default
-// Search;
-
-
 import { useEffect, useState } from "react";
+
 import { useParams, Link } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";

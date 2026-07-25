@@ -104,10 +104,8 @@ const LoadingFallback = () => (
  */
 const ProtectedRoute = ({ element }) => {
   const token = localStorage.getItem("token");
-  const user = localStorage.getItem("user");
 
-  if (!token || !user) {
-    // Show error and redirect to login
+  if (!token) {
     toast.error("Please login to continue");
     return <Navigate to="/login" replace />;
   }

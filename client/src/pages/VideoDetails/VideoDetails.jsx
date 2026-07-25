@@ -1,1234 +1,17 @@
-
-// import {
-//   useEffect,
-//   useState,
-// } from "react";
-
-// import {
-//   useParams,
-//   useNavigate,
-//   Link,
-// } from "react-router-dom";
-
-// import toast from "react-hot-toast";
-
-// import {
-//   FaThumbsUp,
-//   FaShare,
-//   FaDownload,
-//   FaClock,
-//   FaTrash,
-// } from "react-icons/fa";
-
-// import Navbar
-// from "../../components/Navbar/Navbar";
-
-// import Sidebar
-// from "../../components/Sidebar/Sidebar";
-
-// import {
-//   getVideo,
-//   likeVideo,
-//   deleteVideo,
-//   addComment,
-//   getComments,
-//   subscribeChannel,
-//   addToHistory,
-//   getRelatedVideos,
-//   toggleWatchLater,
-// } from "../../services/api";
-
-// function VideoDetails() {
-//   const { id } =
-//     useParams();
-
-//   const navigate =
-//     useNavigate();
-
-//   const [
-//     video,
-//     setVideo,
-//   ] = useState(null);
-
-//   const [
-//     relatedVideos,
-//     setRelatedVideos,
-//   ] = useState([]);
-
-//   const [
-//     comments,
-//     setComments,
-//   ] = useState([]);
-
-//   const [
-//     commentText,
-//     setCommentText,
-//   ] = useState("");
-
-//   const [
-//     subscribed,
-//     setSubscribed,
-//   ] = useState(false);
-
-//   const [
-//     saved,
-//     setSaved,
-//   ] = useState(false);
-
-//   const [
-//     liked,
-//     setLiked,
-//   ] = useState(false);
-
-//   const user =
-//     JSON.parse(
-//       localStorage.getItem(
-//         "user"
-//       ) || "null"
-//     );
-
-//   useEffect(() => {
-//   if (!id) return;
-
-//   // Clear previous video
-//   setVideo(null);
-//   setComments([]);
-//   setRelatedVideos([]);
-
-//   const loadData =
-//     async () => {
-//       await fetchVideo();
-//       await fetchComments();
-//       await fetchRelatedVideos();
-
-//       addToHistory(id);
-
-//       // Scroll top when opening new video
-//       window.scrollTo(
-//         0,
-//         0
-//       );
-//     };
-
-//   loadData();
-// }, [id]);
-
-// const fetchVideo =
-//   async () => {
-//     try {
-//       const res =
-//         await getVideo(id);
-
-//       const videoData =
-//         res.data;
-
-//       setVideo(
-//         videoData
-//       );
-
-//       const storedUser =
-//         JSON.parse(
-//           localStorage.getItem(
-//             "user"
-//           )
-//         );
-
-//       // safe channel id
-//       const channelId =
-//         typeof videoData.userId ===
-//         "object"
-//           ? videoData
-//               .userId
-//               ?._id
-//           : videoData.userId;
-
-//       // subscribed state
-//       const alreadySubscribed =
-//         storedUser?.subscribedChannels?.includes(
-//           channelId
-//         );
-
-//       setSubscribed(
-//         alreadySubscribed ||
-//           false
-//       );
-
-//       // watch later
-//       setSaved(
-//         (
-//           videoData?.watchLater ||
-//           []
-//         ).includes(
-//           storedUser?._id
-//         )
-//       );
-
-//       // liked
-//       setLiked(
-//         (
-//           videoData?.likes ||
-//           []
-//         ).includes(
-//           storedUser?._id
-//         )
-//       );
-//     } catch (
-//       error
-//     ) {
-//       console.log(
-//         error
-//       );
-
-//       toast.error(
-//         "Video not found"
-//       );
-
-//       // redirect if deleted
-//       navigate("/");
-//     }
-//   };
-
-//   const fetchComments =
-//     async () => {
-//       try {
-//         const res =
-//           await getComments(id);
-
-//         setComments(
-//           res.data
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const fetchRelatedVideos =
-//     async () => {
-//       try {
-//         const res =
-//           await getRelatedVideos(
-//             id
-//           );
-
-//         setRelatedVideos(
-//           res.data
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const handleLike =
-//     async () => {
-//       try {
-//         await likeVideo(
-//           id
-//         );
-
-//         setLiked(
-//           !liked
-//         );
-
-//         fetchVideo();
-
-//         toast.success(
-//           liked
-//             ? "Unliked"
-//             : "Liked"
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const handleWatchLater =
-//     async () => {
-//       try {
-//         await toggleWatchLater(
-//           id
-//         );
-
-//         setSaved(
-//           !saved
-//         );
-
-//         toast.success(
-//           saved
-//             ? "Removed"
-//             : "Saved"
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const handleDelete =
-//     async () => {
-//       try {
-//         await deleteVideo(
-//           id
-//         );
-
-//         toast.success(
-//           "Video Deleted"
-//         );
-
-//         navigate("/");
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const handleComment =
-//     async () => {
-//       if (
-//         !commentText.trim()
-//       )
-//         return;
-
-//       try {
-//         await addComment(
-//           id,
-//           commentText
-//         );
-
-//         setCommentText(
-//           ""
-//         );
-
-//         fetchComments();
-
-//         toast.success(
-//           "Comment Added"
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-
-// const handleSubscribe =
-//   async () => {
-//     try {
-//       const res =
-//         await subscribeChannel(
-//           video.userId._id
-//         );
-
-//       const updatedUser =
-//         res.data.user;
-
-//       localStorage.setItem(
-//         "user",
-//         JSON.stringify(
-//           updatedUser
-//         )
-//       );
-
-//       const subscribedNow =
-//         updatedUser.subscribedChannels.includes(
-//           video.userId._id
-//         );
-
-//       setSubscribed(
-//         subscribedNow
-//       );
-
-//       // update count instantly
-//       setVideo(
-//         (
-//           prev
-//         ) => ({
-//           ...prev,
-//           userId: {
-//             ...prev.userId,
-//             subscribers:
-//               subscribedNow
-//                 ? [
-//                     ...(prev
-//                       .userId
-//                       .subscribers ||
-//                       []),
-//                     updatedUser._id,
-//                   ]
-//                 : (
-//                     prev
-//                       .userId
-//                       .subscribers ||
-//                     []
-//                   ).filter(
-//                     (
-//                       id
-//                     ) =>
-//                       id !==
-//                       updatedUser._id
-//                   ),
-//           },
-//         })
-//       );
-
-//       toast.success(
-//         subscribedNow
-//           ? "Subscribed"
-//           : "Unsubscribed"
-//       );
-//     } catch (
-//       error
-//     ) {
-//       console.log(
-//         error
-//       );
-
-//       toast.error(
-//         "Failed"
-//       );
-//     }
-//   };
-
-
-//   if (!video) {
-//   return (
-//     <>
-//       <Navbar />
-//       <Sidebar />
-
-//       <div
-//         style={{
-//           marginLeft:
-//             window.innerWidth <
-//             768
-//               ? "80px"
-//               : "240px",
-
-//           padding:
-//             "120px 40px",
-
-//           color:
-//             "#fff",
-//         }}
-//       >
-//         <h1>
-//           Loading...
-//         </h1>
-//       </div>
-//     </>
-//   );
-// }
-
-// return (
-//   <>
-//     <Navbar />
-
-//     <div
-//       style={{
-//         background:
-//           "#0f0f0f",
-//         minHeight:
-//           "100vh",
-//         color:
-//           "#fff",
-//       }}
-//     >
-//       <Sidebar />
-
-//       <div
-//         style={{
-//           marginLeft:
-//             window.innerWidth <
-//             768
-//               ? "80px"
-//               : "240px",
-
-//           padding:
-//             "95px 30px",
-
-//           display: "grid",
-
-//           gridTemplateColumns:
-//             window.innerWidth < 1100
-//               ? "1fr"
-//               : "minmax(0,1.8fr) 380px",
-
-//           gap: "28px",
-
-//           alignItems: "start",
-//         }}
-//       >
-//         {/* LEFT */}
-//         <div
-//           style={{
-//             width: "100%",
-//             minWidth: 0,
-//           }}
-//         >
-// {/* Video */}
-// <div
-//   style={{
-//     width: "100%",
-//     display: "flex",
-//     justifyContent: "center",
-//     marginBottom: "20px",
-//   }}
-// >
-//   <div
-//     style={{
-//       width:
-//         video.type === "short"
-//           ? "380px"
-//           : "100%",
-//       maxWidth: "1000px",
-
-//       aspectRatio:
-//         video.type === "short"
-//           ? "9 / 16"
-//           : "16 / 9",
-
-//       background: "#000",
-//       borderRadius: "18px",
-//       overflow: "hidden",
-
-//       border:
-//         "1px solid #272727",
-
-//       boxShadow:
-//         "0 10px 30px rgba(0,0,0,0.35)",
-//     }}
-//   >
-//     <video
-//       controls
-//       playsInline
-//       preload="metadata"
-//       poster={video.thumbnail}
-//       style={{
-//         width: "100%",
-//         height: "100%",
-//         objectFit:
-//           video.type === "short"
-//             ? "cover"
-//             : "contain",
-
-//         background: "#000",
-//       }}
-//     >
-//       <source
-//         src={video.videoUrl?.trim()}
-//         type="video/mp4"
-//       />
-//     </video>
-//   </div>
-// </div>
-
-//           {/* Title */}
-//           <h1
-//             style={{
-//               marginTop: "18px",
-//               marginBottom: "12px",
-//               fontSize: "28px",
-//               fontWeight: "700",
-//               color: "#fff",
-//               lineHeight: "1.4",
-//             }}
-//           >
-//             {
-//               video.title
-//             }
-//           </h1>
-
-//           {/* Buttons */}
-//           <div
-//             style={{
-//               display:
-//                 "flex",
-
-//               gap:
-//                 "12px",
-
-//               flexWrap:
-//                 "wrap",
-
-//               margin:
-//                 "20px 0",
-//             }}
-//           >
-//             <button
-//               onClick={
-//                 handleLike
-//               }
-//               style={{
-//                 ...buttonStyle,
-//                 background:
-//                   liked
-//                     ? "#fff"
-//                     : "#272727",
-
-//                 color:
-//                   liked
-//                     ? "#000"
-//                     : "#fff",
-//               }}
-//             >
-//               <FaThumbsUp />
-//               {" "}
-//               {
-//                 video.likes
-//                   ?.length ||
-//                 0
-//               }
-//             </button>
-
-//             <button
-//               onClick={
-//                 handleWatchLater
-//               }
-//               style={{
-//                 ...buttonStyle,
-//                 background:
-//                   saved
-//                     ? "#fff"
-//                     : "#272727",
-
-//                 color:
-//                   saved
-//                     ? "#000"
-//                     : "#fff",
-//               }}
-//             >
-//               <FaClock />
-//               {" "}
-//               {saved
-//                 ? "Saved"
-//                 : "Watch Later"}
-//             </button>
-
-//             <button
-//               onClick={() => {
-//                 navigator.clipboard.writeText(
-//                   window.location.href
-//                 );
-
-//                 toast.success(
-//                   "Copied"
-//                 );
-//               }}
-//               style={
-//                 buttonStyle
-//               }
-//             >
-//               <FaShare />
-//               {" "}
-//               Share
-//             </button>
-
-//             <a
-//               href={
-//                 video.videoUrl
-//               }
-//               download
-//             >
-//               <button
-//                 style={
-//                   buttonStyle
-//                 }
-//               >
-//                 <FaDownload />
-//                 {" "}
-//                 Download
-//               </button>
-//             </a>
-
-//             {user?._id ===
-//               video.userId
-//                 ?._id && (
-//               <button
-//                 onClick={
-//                   handleDelete
-//                 }
-//                 style={{
-//                   ...buttonStyle,
-//                   background:
-//                     "#ff0000",
-//                 }}
-//               >
-//                 <FaTrash />
-//                 {" "}
-//                 Delete
-//               </button>
-//             )}
-//           </div>
-
-          
-//           {/* Channel */}
-//           <div
-//             style={{
-//               background:
-//                 "#181818",
-//               border:
-//                 "1px solid #272727",
-//               borderRadius:
-//                 "18px",
-//               padding:
-//                 "18px 24px",
-//               display:
-//                 "flex",
-//               justifyContent:
-//                 "space-between",
-//               alignItems:
-//                 "center",
-//               marginBottom:
-//                 "28px",
-//             }}
-//           >
-//             {/* Left */}
-//             <div
-//               style={{
-//                 display:
-//                   "flex",
-//                 alignItems:
-//                   "center",
-//                 gap: "16px",
-//               }}
-//             >
-//               <img
-//                 src={
-//                   video?.userId?.profilePic?.trim()
-//                     ? video.userId.profilePic
-//                     : "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-//                 }
-//                 alt=""
-//                 style={{
-//                   width:
-//                     "58px",
-//                   height:
-//                     "58px",
-//                   borderRadius:
-//                     "50%",
-//                   objectFit:
-//                     "cover",
-//                 }}
-//               />
-
-//               <div>
-//                 <h3
-//                   style={{
-//                     margin: 0,
-//                     fontSize:
-//                       "18px",
-//                     fontWeight:
-//                       "600",
-//                     color:
-//                       "#fff",
-//                   }}
-//                 >
-//                   {video?.userId
-//                     ?.fullName ||
-//                     "Unknown"}
-//                 </h3>
-
-//                 <p
-//                   style={{
-//                     margin:
-//                       "4px 0",
-//                     color:
-//                       "#aaa",
-//                     fontSize:
-//                       "14px",
-//                   }}
-//                 >
-//                   @
-//                   {video?.userId
-//                     ?.username ||
-//                     "unknown"}
-//                 </p>
-
-//                 <span
-//                   style={{
-//                     color:
-//                       "#888",
-//                     fontSize:
-//                       "13px",
-//                   }}
-//                 >
-//                   {video?.userId
-//                     ?.subscribers
-//                     ?.length ||
-//                     0}{" "}
-//                   subscribers
-//                 </span>
-//               </div>
-//             </div>
-
-//             {/* Subscribe */}
-//             {user?._id !==
-//               video?.userId
-//                 ?._id && (
-//               <button
-//                 onClick={
-//                   handleSubscribe
-//                 }
-//                 style={{
-//                   background:
-//                     subscribed
-//                       ? "#2f2f2f"
-//                       : "#ff0000",
-
-//                   color:
-//                     "#fff",
-
-//                   border:
-//                     subscribed
-//                       ? "1px solid #444"
-//                       : "none",
-
-//                   padding:
-//                     "12px 24px",
-
-//                   borderRadius:
-//                     "999px",
-
-//                   fontWeight:
-//                     "600",
-
-//                   fontSize:
-//                     "15px",
-
-//                   cursor:
-//                     "pointer",
-
-//                   transition:
-//                     "0.25s ease",
-
-//                   minWidth:
-//                     "145px",
-
-//                   height:
-//                     "48px",
-
-//                   boxShadow:
-//                     subscribed
-//                       ? "none"
-//                       : "0 6px 18px rgba(255,0,0,0.25)",
-//                 }}
-//                 onMouseEnter={(
-//                   e
-//                 ) => {
-//                   e.target.style.transform =
-//                     "scale(1.04)";
-//                 }}
-//                 onMouseLeave={(
-//                   e
-//                 ) => {
-//                   e.target.style.transform =
-//                     "scale(1)";
-//                 }}
-//               >
-//                 {subscribed
-//                   ? "✓ Subscribed"
-//                   : "Subscribe"}
-//               </button>
-//             )}
-//           </div>
-
-//           {/* Comments */}
-//           <div
-//             style={{
-//               background:
-//                 "#181818",
-
-//               border:
-//                 "1px solid #272727",
-
-//               borderRadius:
-//                 "18px",
-
-//               padding:
-//                 "20px",
-//             }}
-//           >
-//             <h2>
-//               Comments (
-//               {
-//                 comments.length
-//               }
-//               )
-//             </h2>
-
-//             <div
-//               style={{
-//                 display:
-//                   "flex",
-
-//                 gap:
-//                   "10px",
-
-//                 margin:
-//                   "20px 0",
-//               }}
-//             >
-//               <input
-//                 value={
-//                   commentText
-//                 }
-//                 onChange={(
-//                   e
-//                 ) =>
-//                   setCommentText(
-//                     e.target
-//                       .value
-//                   )
-//                 }
-//                 placeholder="Add a comment..."
-//                 style={{
-//                   flex: 1,
-
-//                   padding:
-//                     "15px 18px",
-
-//                   borderRadius:
-//                     "999px",
-
-//                   border:
-//                     "1px solid #333",
-
-//                   background:
-//                     "#272727",
-
-//                   color:
-//                     "#fff",
-
-//                   outline:
-//                     "none",
-
-//                   fontSize:
-//                     "15px",
-//                 }}
-//               />
-
-//               <button
-//                 onClick={
-//                   handleComment
-//                 }
-//                 style={{
-//                   ...buttonStyle,
-//                   background:
-//                     "#ff0000",
-//                   color:
-//                     "#fff",
-//                 }}
-//               >
-//                 Comment
-//               </button>
-//             </div>
-
-//             {comments.map(
-//               (
-//                 comment
-//               ) => (
-//                 <div
-//                   key={
-//                     comment._id
-//                   }
-//                   style={{
-//                     display: "flex",
-
-//                     gap: "14px",
-
-//                     padding: "18px 0",
-
-//                     borderBottom:
-//                       "1px solid #272727",
-//                   }}
-//                 >
-//                   {/* Profile */}
-//                   <img
-//                     src={
-//                       comment
-//                         .userId
-//                         ?.profilePic ||
-//                       "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-//                     }
-//                     alt=""
-//                     style={{
-//                       width: "42px",
-
-//                       height: "42px",
-
-//                       borderRadius:
-//                         "50%",
-
-//                       objectFit:
-//                         "cover",
-
-//                       flexShrink: 0,
-//                     }}
-//                   />
-
-//                   {/* Comment Content */}
-//                   <div
-//                     style={{
-//                       flex: 1,
-//                     }}
-//                   >
-//                     <div
-//                       style={{
-//                         display:
-//                           "flex",
-
-//                         alignItems:
-//                           "center",
-
-//                         gap: "10px",
-
-//                         marginBottom:
-//                           "6px",
-//                       }}
-//                     >
-//                       <h4
-//                         style={{
-//                           margin: 0,
-
-//                           fontSize:
-//                             "14px",
-
-//                           fontWeight:
-//                             "600",
-
-//                           color:
-//                             "#fff",
-//                         }}
-//                       >
-//                         @
-//                         {
-//                           comment
-//                             .userId
-//                             ?.username
-//                         }
-//                       </h4>
-
-//                       <span
-//                         style={{
-//                           color:
-//                             "#888",
-
-//                           fontSize:
-//                             "13px",
-//                         }}
-//                       >
-//                         {new Date(
-//                           comment.createdAt
-//                         ).toLocaleDateString()}
-//                       </span>
-//                     </div>
-
-//                     <p
-//                       style={{
-//                         margin: 0,
-
-//                         color:
-//                           "#ddd",
-
-//                         fontSize:
-//                           "15px",
-
-//                         lineHeight:
-//                           "1.6",
-//                       }}
-//                     >
-//                       {
-//                         comment.text
-//                       }
-//                     </p>
-//                   </div>
-//                 </div>
-//               )
-//             )}
-//           </div>
-//         </div>
-
-//         {/* RIGHT */}
-//         <div
-//           style={{
-//             width: "100%",
-//             maxWidth: "400px",
-
-//             position: "sticky",
-//             top: "90px",
-
-//             alignSelf: "start",
-//           }}
-//         >
-//           <h2>
-//             Recommended
-//           </h2>
-
-//           {relatedVideos.map(
-//             (
-//               item
-//             ) => (
-//               <Link
-//                 key={item._id}
-//                 to={`/video/${item._id}`}
-//                 onClick={() => {
-//                   setVideo(
-//                     null
-//                   );
-//                 }}
-//               >
-//                 <div
-//                   style={{
-//                     display: "flex",
-
-//                     gap: "12px",
-
-//                     marginBottom: "16px",
-
-//                     padding: "10px",
-
-//                     borderRadius: "14px",
-
-//                     background: "#181818",
-
-//                     transition: "0.2s",
-
-//                     cursor: "pointer",
-//                   }}
-//                 >
-//                   <img
-//   src={
-//     item.thumbnail ||
-//     "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1000"
-//   }
-//   alt=""
-//   onError={(e) => {
-//     e.target.src =
-//       "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1000";
-//   }}
-//   style={{
-//     width: "170px",
-//     height: "96px",
-//     objectFit: "cover",
-//     borderRadius: "12px",
-//     flexShrink: 0,
-//   }}
-// />
-
-//                   <div
-//                     style={{
-//                       display: "flex",
-//                       flexDirection: "column",
-//                       justifyContent: "space-between",
-//                     }}
-//                   >
-//                     <h4
-//                       style={{
-//                         margin: 0,
-//                         color: "#fff",
-//                         fontSize: "15px",
-//                         lineHeight: "1.4",
-//                       }}
-//                     >
-//                       {
-//                         item.title
-//                       }
-//                     </h4>
-
-//                     <p
-//                       style={{
-//                         color:
-//                           "#aaa",
-//                       }}
-//                     >
-//                       {
-//                         item.views
-//                       }{" "}
-//                       views
-//                     </p>
-//                   </div>
-//                 </div>
-//               </Link>
-//             )
-//           )}
-//         </div>
-//       </div>
-//     </div>
-//   </>
-// );
-
-// }
-
-// const buttonStyle = {
-//   border: "none",
-
-//   padding: "12px 18px",
-
-//   borderRadius: "999px",
-
-//   cursor: "pointer",
-
-//   background: "#272727",
-
-//   color: "#fff",
-
-//   fontWeight: "600",
-
-//   display: "flex",
-
-//   alignItems: "center",
-
-//   gap: "8px",
-
-//   transition: "0.2s",
-// };
-
-// export default
-// VideoDetails;
-import React, {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  useParams,
-  useNavigate,
-  Link,
-} from "react-router-dom";
-
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-
 import {
   FaThumbsUp,
   FaShare,
-  FaDownload,
   FaClock,
   FaTrash,
+  FaEye,
+  FaUserPlus,
+  FaCheckCircle,
 } from "react-icons/fa";
-
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
-
 import {
   getVideo,
   likeVideo,
@@ -1239,481 +22,697 @@ import {
   addToHistory,
   getRelatedVideos,
   toggleWatchLater,
+  getMediaUrl,
 } from "../../services/api";
 
+const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+const DEFAULT_THUMBNAIL = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1000";
+
 function VideoDetails() {
-  const { id } =
-    useParams();
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-  const navigate =
-    useNavigate();
+  const [video, setVideo] = useState(null);
+  const [relatedVideos, setRelatedVideos] = useState([]);
+  const [comments, setComments] = useState([]);
+  const [commentText, setCommentText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const [
-    video,
-    setVideo,
-  ] = useState(null);
+  const [likesCount, setLikesCount] = useState(0);
+  const [isLiked, setIsLiked] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
-  const [
-    relatedVideos,
-    setRelatedVideos,
-  ] = useState([]);
-
-  const [
-    comments,
-    setComments,
-  ] = useState([]);
-
-  const [
-    commentText,
-    setCommentText,
-  ] = useState("");
-
-  const [
-    subscribed,
-    setSubscribed,
-  ] = useState(false);
-
-  const [
-    saved,
-    setSaved,
-  ] = useState(false);
-
-  const [
-    liked,
-    setLiked,
-  ] = useState(false);
-
-  const [
-    loading,
-    setLoading,
-  ] = useState(true);
-
-  const user =
-    JSON.parse(
-      localStorage.getItem(
-        "user"
-      ) || "null"
-    );
+  const currentUser = JSON.parse(localStorage.getItem("user") || "null");
 
   useEffect(() => {
     if (!id) return;
-
-    loadPageData();
+    window.scrollTo(0, 0);
+    fetchVideoData();
   }, [id]);
 
-  const loadPageData =
-    async () => {
+  const fetchVideoData = async () => {
+    try {
       setLoading(true);
+      setError(null);
 
-      try {
-        const [
-          videoRes,
-          commentsRes,
-          relatedRes,
-        ] =
-          await Promise.all(
-            [
-              getVideo(id),
-              getComments(
-                id
-              ),
-              getRelatedVideos(
-                id
-              ),
-            ]
-          );
+      const [videoRes, commentsRes, relatedRes] = await Promise.all([
+        getVideo(id),
+        getComments(id).catch(() => ({ data: [] })),
+        getRelatedVideos(id).catch(() => ({ data: [] })),
+      ]);
 
-        const videoData =
-          videoRes.data;
+      const videoData = videoRes.data;
+      setVideo(videoData);
+      setLikesCount(videoData.likes?.length || 0);
 
-        setVideo(
-          videoData
-        );
-
-        // FIX COMMENTS
-        const commentsData =
-          Array.isArray(
-            commentsRes.data
-          )
-            ? commentsRes.data
-            : commentsRes
-                .data
-                ?.comments ||
-              [];
-
-        setComments(
-          commentsData
-        );
-
-        // FIX RELATED VIDEOS
-        const relatedData =
-          Array.isArray(
-            relatedRes.data
-          )
-            ? relatedRes.data
-            : relatedRes
-                .data
-                ?.videos ||
-              [];
-
-        setRelatedVideos(
-          relatedData
-        );
-
-        await addToHistory(
-          id
-        );
-
-        const channelId =
-          typeof videoData.userId ===
-          "object"
-            ? videoData
-                .userId
-                ?._id
-            : videoData.userId;
-
-        setSubscribed(
-          (
-            user?.subscribedChannels ||
-            []
-          ).includes(
-            channelId
-          )
-        );
-
-        setSaved(
-          (
-            videoData?.watchLater ||
-            []
-          ).includes(
-            user?._id
-          )
-        );
-
-        setLiked(
-          (
-            videoData?.likes ||
-            []
-          ).includes(
-            user?._id
-          )
-        );
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-
-        toast.error(
-          "Video not found"
-        );
-
-        navigate("/");
-      } finally {
-        setLoading(
-          false
-        );
-
-        window.scrollTo(
-          0,
-          0
-        );
+      if (currentUser) {
+        setIsLiked(videoData.likes?.includes(currentUser._id || currentUser.id));
+        setIsSaved(videoData.watchLater?.includes(currentUser._id || currentUser.id));
+        setIsSubscribed(videoData.userId?.subscribers?.includes(currentUser._id || currentUser.id));
       }
-    };
 
-  const handleLike =
-    async () => {
-      try {
-        await likeVideo(
-          id
-        );
+      const commentsData = Array.isArray(commentsRes.data)
+        ? commentsRes.data
+        : commentsRes.data?.comments || [];
+      setComments(commentsData);
 
-        setLiked(
-          !liked
-        );
+      const relatedData = Array.isArray(relatedRes.data)
+        ? relatedRes.data
+        : relatedRes.data?.videos || [];
+      setRelatedVideos(relatedData);
 
-        toast.success(
-          liked
-            ? "Unliked"
-            : "Liked"
-        );
+      // Silently record to watch history
+      addToHistory(id).catch(() => {});
+    } catch (err) {
+      console.error("Fetch Video Error:", err);
+      setError("Failed to load video details.");
+      toast.error("Video not found or server error");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        const res =
-          await getVideo(
-            id
-          );
+  const handleLike = async () => {
+    if (!currentUser) return toast.error("Please login to like videos");
+    try {
+      const res = await likeVideo(id);
+      const updatedLikes = res.data?.likes || [];
+      setLikesCount(updatedLikes.length);
+      setIsLiked(!isLiked);
+    } catch (err) {
+      toast.error("Action failed");
+    }
+  };
 
-        setVideo(
-          res.data
-        );
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-      }
-    };
+  const handleSubscribe = async () => {
+    if (!currentUser) return toast.error("Please login to subscribe");
+    if (!video?.userId?._id) return;
+    try {
+      await subscribeChannel(video.userId._id);
+      setIsSubscribed(!isSubscribed);
+      toast.success(isSubscribed ? "Unsubscribed" : "Subscribed!");
+    } catch (err) {
+      toast.error("Subscribe action failed");
+    }
+  };
 
-  const handleWatchLater =
-    async () => {
-      try {
-        await toggleWatchLater(
-          id
-        );
+  const handleWatchLater = async () => {
+    if (!currentUser) return toast.error("Please login to save videos");
+    try {
+      await toggleWatchLater(id);
+      setIsSaved(!isSaved);
+      toast.success(isSaved ? "Removed from Watch Later" : "Saved to Watch Later");
+    } catch (err) {
+      toast.error("Save action failed");
+    }
+  };
 
-        setSaved(
-          !saved
-        );
+  const handleComment = async (e) => {
+    e.preventDefault();
+    if (!currentUser) return toast.error("Please login to comment");
+    if (!commentText.trim()) return;
 
-        toast.success(
-          saved
-            ? "Removed"
-            : "Saved"
-        );
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-      }
-    };
+    try {
+      const res = await addComment(id, commentText);
+      const newComment = res.data?.comment || res.data;
+      setComments((prev) => [newComment, ...prev]);
+      setCommentText("");
+      toast.success("Comment posted!");
+    } catch (err) {
 
-  const handleDelete =
-    async () => {
-      try {
-        await deleteVideo(
-          id
-        );
+      toast.error("Failed to post comment");
+    }
+  };
 
-        toast.success(
-          "Video Deleted"
-        );
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this video?")) return;
+    try {
+      await deleteVideo(id);
+      toast.success("Video deleted");
+      navigate("/");
+    } catch (err) {
+      toast.error("Delete failed");
+    }
+  };
 
-        navigate("/");
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-      }
-    };
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    toast.success("Video link copied to clipboard!");
+  };
 
-  const handleComment =
-    async () => {
-      if (
-        !commentText.trim()
-      )
-        return;
-
-      try {
-        await addComment(
-          id,
-          commentText
-        );
-
-        setCommentText(
-          ""
-        );
-
-        const res =
-          await getComments(
-            id
-          );
-
-        const updatedComments =
-          Array.isArray(
-            res.data
-          )
-            ? res.data
-            : res.data
-                ?.comments ||
-              [];
-
-        setComments(
-          updatedComments
-        );
-
-        toast.success(
-          "Comment Added"
-        );
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-      }
-    };
-
-  const handleSubscribe =
-    async () => {
-      try {
-        const res =
-          await subscribeChannel(
-            video.userId
-              ._id
-          );
-
-        const updatedUser =
-          res.data.user;
-
-        localStorage.setItem(
-          "user",
-          JSON.stringify(
-            updatedUser
-          )
-        );
-
-        const subscribedNow =
-          updatedUser.subscribedChannels.includes(
-            video.userId
-              ._id
-          );
-
-        setSubscribed(
-          subscribedNow
-        );
-
-        toast.success(
-          subscribedNow
-            ? "Subscribed"
-            : "Unsubscribed"
-        );
-      } catch (
-        error
-      ) {
-        console.log(
-          error
-        );
-      }
-    };
-
-  if (
-    loading ||
-    !video
-  ) {
+  if (loading) {
     return (
       <>
         <Navbar />
-        <Sidebar />
-
-        <div
-          style={{
-            marginLeft:
-              "240px",
-            padding:
-              "120px 40px",
-            color:
-              "#fff",
-          }}
-        >
-          <h1>
-            Loading...
-          </h1>
+        <div className="video-details-layout">
+          <Sidebar />
+          <div className="video-details-main">
+            <div className="loading-spinner">Loading video player...</div>
+          </div>
         </div>
       </>
     );
   }
 
+  if (error || !video) {
+    return (
+      <>
+        <Navbar />
+        <div className="video-details-layout">
+          <Sidebar />
+          <div className="video-details-main">
+            <div className="error-card">
+              <h2>Video Unavailable</h2>
+              <p>{error || "The video you requested does not exist."}</p>
+              <button onClick={() => navigate("/")} className="primary-btn">
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const isOwner = currentUser && (currentUser._id === video.userId?._id || currentUser.id === video.userId?._id);
+
   return (
     <>
       <Navbar />
-
-      <div
-        style={{
-          background:
-            "#0f0f0f",
-          minHeight:
-            "100vh",
-          color:
-            "#fff",
-        }}
-      >
+      <div className="video-details-layout">
         <Sidebar />
 
-        <div
-          style={{
-            marginLeft:
-              "240px",
-            padding:
-              "95px 30px",
-          }}
-        >
-          <h1>
-            {
-              video.title
-            }
-          </h1>
+        <main className="video-details-main">
+          <div className="video-player-container">
+            {/* Main Video & Content Column */}
+            <div className="left-content">
+              {/* VIDEO PLAYER */}
+              <div className="video-wrapper">
+                <video
+                  controls
+                  autoPlay
+                  playsInline
+                  src={getMediaUrl(video.videoUrl)}
+                  poster={getMediaUrl(video.thumbnail)}
+                  className="video-element"
+                />
+              </div>
 
-          {/* COMMENTS */}
-          <div>
-            <h2>
-              Comments (
-              {
-                comments.length
-              }
-              )
-            </h2>
+              {/* VIDEO TITLE */}
+              <h1 className="video-title">{video.title}</h1>
 
-            <input
-              value={
-                commentText
-              }
-              onChange={(
-                e
-              ) =>
-                setCommentText(
-                  e
-                    .target
-                    .value
-                )
-              }
-              placeholder="Add comment"
-            />
+              {/* CHANNEL & ACTION BAR */}
+              <div className="channel-action-row">
+                {/* Channel Info */}
+                <div className="channel-info">
+                  <Link to={`/channel/${video.userId?._id}`} className="channel-link">
+                    <img
+                      src={video.userId?.profilePic ? getMediaUrl(video.userId.profilePic) : DEFAULT_PROFILE}
+                      alt="channel"
+                      onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
+                      className="channel-avatar"
+                    />
+                    <div>
+                      <h3 className="channel-name">{video.userId?.fullName || video.userId?.username || "Channel"}</h3>
+                      <p className="sub-count">{video.userId?.subscribers?.length || 0} subscribers</p>
+                    </div>
+                  </Link>
 
-            <button
-              onClick={
-                handleComment
-              }
-            >
-              Comment
-            </button>
+                  {!isOwner && (
+                    <button
+                      onClick={handleSubscribe}
+                      className={`subscribe-btn ${isSubscribed ? "subscribed" : ""}`}
+                    >
+                      {isSubscribed ? <><FaCheckCircle /> Subscribed</> : <><FaUserPlus /> Subscribe</>}
+                    </button>
+                  )}
+                </div>
 
-            {Array.isArray(
-              comments
-            ) &&
-              comments.map(
-                (
-                  comment
-                ) => (
-                  <div
-                    key={
-                      comment._id
-                    }
-                  >
-                    <h4>
-                      @
-                      {comment
-                        ?.userId
-                        ?.username ||
-                        "User"}
-                    </h4>
+                {/* Actions */}
+                <div className="action-buttons">
+                  <button onClick={handleLike} className={`action-btn ${isLiked ? "active" : ""}`}>
+                    <FaThumbsUp /> <span>{likesCount}</span>
+                  </button>
 
-                    <p>
-                      {
-                        comment.text
-                      }
-                    </p>
-                  </div>
-                )
-              )}
+                  <button onClick={handleWatchLater} className={`action-btn ${isSaved ? "active" : ""}`}>
+                    <FaClock /> <span>{isSaved ? "Saved" : "Save"}</span>
+                  </button>
+
+                  <button onClick={handleShare} className="action-btn">
+                    <FaShare /> <span>Share</span>
+                  </button>
+
+                  {isOwner && (
+                    <button onClick={handleDelete} className="action-btn delete-btn">
+                      <FaTrash /> <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* DESCRIPTION BOX */}
+              <div className="description-card">
+                <div className="views-date-row">
+                  <span><FaEye size={13} /> {video.views || 0} views</span>
+                  <span>•</span>
+                  <span>{new Date(video.createdAt).toLocaleDateString()}</span>
+                  {video.category && <span className="category-pill">{video.category}</span>}
+                </div>
+                <p className="description-text">{video.description || "No description provided."}</p>
+              </div>
+
+              {/* COMMENTS SECTION */}
+              <section className="comments-section">
+                <h3 className="comments-heading">Comments ({comments.length})</h3>
+
+                <form onSubmit={handleComment} className="comment-form">
+                  <input
+                    type="text"
+                    placeholder="Add a comment..."
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    className="comment-input"
+                  />
+                  <button type="submit" className="comment-submit-btn">
+                    Comment
+                  </button>
+                </form>
+
+                <div className="comments-list">
+                  {comments.length === 0 ? (
+                    <p className="no-comments">No comments yet. Be the first to comment!</p>
+                  ) : (
+                    comments.map((comment) => (
+                      <div key={comment._id} className="comment-item">
+                        <img
+                          src={comment.userId?.profilePic ? getMediaUrl(comment.userId.profilePic) : DEFAULT_PROFILE}
+                          alt="user"
+                          onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
+                          className="comment-avatar"
+                        />
+                        <div>
+                          <div className="comment-header">
+                            <span className="comment-author">@{comment.userId?.username || "user"}</span>
+                            <span className="comment-time">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                          </div>
+                          <p className="comment-body">{comment.text}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* Right Related Videos Column */}
+            <aside className="right-sidebar">
+              <h3 className="related-heading">Related Content</h3>
+              <div className="related-list">
+                {relatedVideos.length === 0 ? (
+                  <p className="no-related">No related videos found.</p>
+                ) : (
+                  relatedVideos.map((rel) => (
+                    <Link key={rel._id} to={`/video/${rel._id}`} className="related-card">
+                      <img
+                        src={rel.thumbnail ? getMediaUrl(rel.thumbnail) : DEFAULT_THUMBNAIL}
+                        alt={rel.title}
+                        onError={(e) => { e.target.src = DEFAULT_THUMBNAIL; }}
+                        className="related-thumb"
+                      />
+                      <div className="related-info">
+                        <h4 className="related-title">{rel.title}</h4>
+                        <p className="related-channel">{rel.userId?.username || "Channel"}</p>
+                        <p className="related-views">{rel.views || 0} views</p>
+                      </div>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </aside>
           </div>
-        </div>
+        </main>
       </div>
+
+      <style>{`
+        .video-details-layout {
+          display: flex;
+          background: #0f0f0f;
+          min-height: 100vh;
+          color: #fff;
+          width: 100%;
+        }
+
+        .video-details-main {
+          flex: 1;
+          margin-left: 220px;
+          padding: 85px 25px 40px;
+          width: calc(100% - 220px);
+          box-sizing: border-box;
+          transition: all 0.3s ease;
+        }
+
+        .video-player-container {
+          display: flex;
+          gap: 25px;
+          max-width: 1350px;
+          margin: 0 auto;
+        }
+
+        .left-content {
+          flex: 2;
+          min-width: 0;
+        }
+
+        .video-wrapper {
+          width: 100%;
+          border-radius: 18px;
+          overflow: hidden;
+          background: #000;
+          aspect-ratio: 16 / 9;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .video-element {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          background: #000;
+        }
+
+        .video-title {
+          font-size: 22px;
+          font-weight: 700;
+          margin: 18px 0 14px;
+          color: #fff;
+          line-height: 1.3;
+        }
+
+        .channel-action-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 15px;
+          padding-bottom: 16px;
+        }
+
+        .channel-info {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+
+        .channel-link {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          text-decoration: none;
+          color: #fff;
+        }
+
+        .channel-avatar {
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .channel-name {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 600;
+        }
+
+        .sub-count {
+          margin: 2px 0 0;
+          font-size: 13px;
+          color: #aaa;
+        }
+
+        .subscribe-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: #ff0000;
+          color: #fff;
+          border: none;
+          padding: 10px 20px;
+          border-radius: 999px;
+          font-weight: 600;
+          cursor: pointer;
+          font-size: 14px;
+          transition: 0.2s;
+        }
+
+        .subscribe-btn.subscribed {
+          background: #272727;
+          color: #aaa;
+        }
+
+        .action-buttons {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .action-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: #272727;
+          color: #fff;
+          border: none;
+          padding: 10px 18px;
+          border-radius: 999px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: 0.2s;
+        }
+
+        .action-btn.active {
+          background: #ff0000;
+        }
+
+        .action-btn.delete-btn {
+          background: #cc0000;
+        }
+
+        .description-card {
+          background: #222;
+          padding: 16px;
+          border-radius: 14px;
+          margin-top: 15px;
+          border: 1px solid #2a2a2a;
+        }
+
+        .views-date-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 600;
+          font-size: 13px;
+          color: #ddd;
+          margin-bottom: 10px;
+        }
+
+        .category-pill {
+          background: #333;
+          padding: 2px 10px;
+          border-radius: 12px;
+          font-size: 12px;
+          margin-left: 6px;
+        }
+
+        .description-text {
+          margin: 0;
+          font-size: 14px;
+          color: #eee;
+          line-height: 1.5;
+          white-space: pre-line;
+        }
+
+        .comments-section {
+          margin-top: 30px;
+        }
+
+        .comments-heading {
+          font-size: 18px;
+          margin-bottom: 15px;
+        }
+
+        .comment-form {
+          display: flex;
+          gap: 12px;
+          margin-bottom: 25px;
+        }
+
+        .comment-input {
+          flex: 1;
+          padding: 12px 16px;
+          background: #181818;
+          border: 1px solid #333;
+          border-radius: 20px;
+          color: #fff;
+          outline: none;
+          font-size: 14px;
+        }
+
+        .comment-submit-btn {
+          background: #ff0000;
+          color: #fff;
+          border: none;
+          padding: 12px 22px;
+          border-radius: 20px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .comments-list {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+
+        .comment-item {
+          display: flex;
+          gap: 14px;
+        }
+
+        .comment-avatar {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .comment-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .comment-author {
+          font-weight: 600;
+          font-size: 13px;
+        }
+
+        .comment-time {
+          color: #aaa;
+          font-size: 12px;
+        }
+
+        .comment-body {
+          margin: 4px 0 0;
+          font-size: 14px;
+          color: #ddd;
+        }
+
+        .right-sidebar {
+          flex: 1;
+          min-width: 320px;
+        }
+
+        .related-heading {
+          font-size: 18px;
+          margin-bottom: 15px;
+        }
+
+        .related-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .related-card {
+          display: flex;
+          gap: 12px;
+          text-decoration: none;
+          color: #fff;
+          transition: 0.2s;
+        }
+
+        .related-thumb {
+          width: 140px;
+          height: 82px;
+          border-radius: 10px;
+          object-fit: cover;
+          background: #111;
+          flex-shrink: 0;
+        }
+
+        .related-info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .related-title {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.3;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .related-channel {
+          margin: 4px 0 0;
+          color: #aaa;
+          font-size: 12px;
+        }
+
+        .related-views {
+          margin: 2px 0 0;
+          color: #888;
+          font-size: 12px;
+        }
+
+        .loading-spinner, .error-card {
+          text-align: center;
+          padding: 80px 20px;
+          font-size: 18px;
+        }
+
+        .primary-btn {
+          background: #ff0000;
+          color: #fff;
+          border: none;
+          padding: 12px 24px;
+          border-radius: 24px;
+          cursor: pointer;
+          margin-top: 15px;
+          font-weight: 600;
+        }
+
+        @media (max-width: 1024px) {
+          .video-player-container {
+            flex-direction: column;
+          }
+          .right-sidebar {
+            width: 100%;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .video-details-main {
+            margin-left: 80px;
+            width: calc(100% - 80px);
+            padding: 75px 15px 30px;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .video-details-main {
+            margin-left: 0;
+            width: 100%;
+            padding: 70px 10px 20px;
+          }
+        }
+      `}</style>
     </>
   );
 }

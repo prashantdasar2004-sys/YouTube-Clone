@@ -728,18 +728,6 @@
 //     "16px",
 //   borderRadius:
 //     "14px",
-//   border:
-//     "1px solid #333",
-//   background:
-//     "#181818",
-//   color: "#fff",
-//   outline: "none",
-// };
-
-// export default Profile;
-
-
-
 import { useEffect, useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";

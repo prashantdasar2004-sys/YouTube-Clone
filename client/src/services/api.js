@@ -1,29 +1,35 @@
 import axios from "axios";
 
-const API =
-  axios.create({
-    baseURL:
-      "https://youtube-clone-xaye.onrender.com/api",
+const API = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  withCredentials: true,
+});
 
-    withCredentials:
-      true,
-  });
+API.interceptors.request.use((req) => {
+  const token = localStorage.getItem("token");
 
-API.interceptors.request.use(
-  (req) => {
-    const token =
-      localStorage.getItem(
-        "token"
-      );
-
-    if (token) {
-      req.headers.Authorization =
-        `Bearer ${token}`;
-    }
-
-    return req;
+  if (token) {
+    req.headers.Authorization = `Bearer ${token}`;
   }
-);
+
+  return req;
+});
+
+// Helper to format media URLs (local static uploads vs cloud URLs)
+export const getMediaUrl = (url) => {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+  const backendBase = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+  return `${backendBase}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
+// Auth APIs
+export const loginUser = (data) => API.post("/auth/login", data);
+export const signupUser = (data) => API.post("/auth/signup", data);
+export const oauthLoginUser = (data) => API.post("/auth/oauth", data);
+
 
 // Video APIs
 export const getVideos =
