@@ -1,161 +1,17 @@
-// const multer =
-//   require("multer");
-
-// const {
-//   CloudinaryStorage,
-// } = require(
-//   "multer-storage-cloudinary"
-// );
-
-// const cloudinary =
-//   require(
-//     "../config/cloudinary"
-//   );
-
-// const storage =
-//   new CloudinaryStorage(
-//     {
-//       cloudinary,
-
-//       params:
-//         async (
-//           req,
-//           file
-//         ) => {
-//           // VIDEO
-//           if (
-//             file.fieldname ===
-//             "video"
-//           ) {
-//             return {
-//               folder:
-//                 "youtube-clone/videos",
-
-//               resource_type:
-//                 "video",
-
-//               public_id:
-//                 `${Date.now()}-video`,
-//             };
-//           }
-
-//           // IMAGES
-//           return {
-//             folder:
-//               "youtube-clone/images",
-
-//             resource_type:
-//               "image",
-
-//             public_id:
-//               `${Date.now()}-image`,
-//           };
-//         },
-//     }
-//   );
-
-// const fileFilter =
-//   (
-//     req,
-//     file,
-//     cb
-//   ) => {
-//     const allowedImageTypes =
-//       [
-//         "image/png",
-//         "image/jpeg",
-//         "image/jpg",
-//         "image/webp",
-//       ];
-
-//     const allowedVideoTypes =
-//       [
-//         "video/mp4",
-//         "video/webm",
-//         "video/mkv",
-//         "video/quicktime",
-//       ];
-
-//     // Thumbnail/Profile
-//     if (
-//       [
-//         "thumbnail",
-//         "profilePic",
-//       ].includes(
-//         file.fieldname
-//       )
-//     ) {
-//       if (
-//         allowedImageTypes.includes(
-//           file.mimetype
-//         )
-//       ) {
-//         return cb(
-//           null,
-//           true
-//         );
-//       }
-
-//       return cb(
-//         new Error(
-//           "Only image files allowed"
-//         ),
-//         false
-//       );
-//     }
-
-//     // Video
-//     if (
-//       file.fieldname ===
-//       "video"
-//     ) {
-//       if (
-//         allowedVideoTypes.includes(
-//           file.mimetype
-//         )
-//       ) {
-//         return cb(
-//           null,
-//           true
-//         );
-//       }
-
-//       return cb(
-//         new Error(
-//           "Only video files allowed"
-//         ),
-//         false
-//       );
-//     }
-
-//     cb(
-//       null,
-//       true
-//     );
-//   };
-
-// const upload =
-//   multer({
-//     storage,
-//     fileFilter,
-
-//     limits: {
-//       fileSize:
-//         100 *
-//         1024 *
-//         1024, // 100MB
-//     },
-//   });
-
-// module.exports =
-//   upload;
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
+
+// Ensure uploads folder exists
+const uploadDir = path.join(__dirname, "../../uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 // Local disk storage
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "uploads/");
+    cb(null, uploadDir);
   },
 
   filename: function (req, file, cb) {
@@ -171,72 +27,33 @@ const storage = multer.diskStorage({
 
 // File filter
 const fileFilter = (req, file, cb) => {
-  const allowedVideoTypes = [
-    "video/mp4",
-    "video/webm",
-    "video/mkv",
-    "video/quicktime",
-  ];
-
-  const allowedImageTypes = [
-    "image/png",
-    "image/jpeg",
-    "image/jpg",
-    "image/webp",
-  ];
-
-  // Video
+  // Video fields
   if (file.fieldname === "video") {
-    if (
-      allowedVideoTypes.includes(
-        file.mimetype
-      )
-    ) {
+    if (file.mimetype && file.mimetype.startsWith("video/")) {
       return cb(null, true);
     }
-
-    return cb(
-      new Error(
-        "Only video files allowed"
-      ),
-      false
-    );
+    return cb(new Error("Only video files allowed"), false);
   }
 
-  // Thumbnail/Profile
-  if (
-    ["thumbnail", "profilePic"].includes(
-      file.fieldname
-    )
-  ) {
-    if (
-      allowedImageTypes.includes(
-        file.mimetype
-      )
-    ) {
+  // Thumbnail / Profile Picture fields
+  if (["thumbnail", "profilePic"].includes(file.fieldname)) {
+    if (file.mimetype && file.mimetype.startsWith("image/")) {
       return cb(null, true);
     }
-
-    return cb(
-      new Error(
-        "Only image files allowed"
-      ),
-      false
-    );
+    return cb(new Error("Only image files allowed"), false);
   }
 
   cb(null, true);
 };
+
 
 // Multer instance
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize:
-      1024 * 1024 * 1024, // 1GB
+    fileSize: 1024 * 1024 * 1024, // 1GB
   },
 });
 
-// IMPORTANT
 module.exports = upload;
