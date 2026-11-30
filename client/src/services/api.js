@@ -18,23 +18,31 @@ API.interceptors.request.use((req) => {
 // Helper to format media URLs (local static uploads vs cloud URLs)
 export const getMediaUrl = (url) => {
   if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://")) {
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("blob:") ||
+    url.startsWith("data:")
+  ) {
     return url;
   }
   const backendBase = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
   return `${backendBase}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
+export const isVideoUrl = (url) =>
+  /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test((url || "").trim());
+
 // Auth APIs
 export const loginUser = (data) => API.post("/auth/login", data);
 export const signupUser = (data) => API.post("/auth/signup", data);
+export const sendOtp = (data) => API.post("/auth/send-otp", data);
+export const verifyOtp = (data) => API.post("/auth/verify-otp", data);
 export const oauthLoginUser = (data) => API.post("/auth/oauth", data);
 
 
 // Video APIs
-export const getVideos =
-  () =>
-    API.get("/video");
+export const getVideos = (params) => API.get("/video", { params });
 
 export const getVideo =
   (id) =>
@@ -43,7 +51,7 @@ export const getVideo =
     );
 
 export const uploadVideo =
-  (formData) =>
+  (formData, onUploadProgress) =>
     API.post(
       "/video/upload",
       formData,
@@ -52,9 +60,8 @@ export const uploadVideo =
           "Content-Type":
             "multipart/form-data",
         },
-
-        timeout:
-          300000,
+        timeout: 900000,
+        onUploadProgress,
       }
     );
 
@@ -90,7 +97,13 @@ export const getComments =
 export const searchVideos =
   (query) =>
     API.get(
-      `/video/search?q=${query}`
+      `/video/search?q=${encodeURIComponent(query)}`
+    );
+
+export const searchChannels =
+  (query) =>
+    API.get(
+      `/user/search?q=${encodeURIComponent(query)}`
     );
 
 export const getMyVideos =
@@ -98,7 +111,7 @@ export const getMyVideos =
     API.get(
       "/video/my-videos"
     );
-   
+
 export const subscribeChannel =
   (id) =>
     API.put(
@@ -135,7 +148,7 @@ export const getChannel =
     API.get(
       `/user/channel/${id}`
     );
-    
+
 export const getLikedVideos =
   () =>
     API.get(

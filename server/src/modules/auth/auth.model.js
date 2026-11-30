@@ -25,7 +25,7 @@ const otpSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ['signup', 'forgot-password'],
+      enum: ['signup', 'login', 'forgot-password'],
       default: 'signup',
     },
     isVerified: {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FaGoogle,
@@ -7,13 +7,22 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
-import API, { oauthLoginUser } from "../services/api";
+import {
+  oauthLoginUser,
+  sendOtp,
+  signupUser,
+  verifyOtp,
+} from "../services/api";
+import OTPVerification from "./OTPVerification";
 
 
 const Signup = () => {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [step, setStep] = useState("form");
+  const [otp, setOtp] = useState("");
+  const [devOtpHint, setDevOtpHint] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -69,6 +78,24 @@ const Signup = () => {
     }
   };
 
+  const requestOtp = async () => {
+    const res = await sendOtp({
+      email: formData.email,
+      username: formData.username,
+      type: "signup",
+    });
+
+    if (res.data?.devOtp) {
+      setDevOtpHint(res.data.devOtp);
+      toast.success(`Dev OTP (SMTP not configured): ${res.data.devOtp}`, {
+        duration: 8000,
+      });
+    } else {
+      setDevOtpHint("");
+      toast.success(res.data?.message || "OTP sent to your email!");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -81,30 +108,75 @@ const Signup = () => {
     }
 
     setLoading(true);
+    setErrors({});
 
     try {
-      const res = await API.post(
-        "/auth/signup",
-        formData
-      );
+      await requestOtp();
+      setOtp("");
+      setStep("otp");
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to send OTP. Please try again.";
 
-      // Store token and user
+      setErrors({ submit: errorMsg });
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (otp.length !== 6) return;
+
+    setLoading(true);
+    setErrors({});
+
+    try {
+      await verifyOtp({
+        email: formData.email,
+        otp,
+        type: "signup",
+      });
+
+      const res = await signupUser({
+        ...formData,
+        otp,
+      });
+
       localStorage.setItem("token", res.data.token);
       localStorage.setItem(
         "user",
         JSON.stringify(res.data.user)
       );
 
-      // Show success message
-      toast.success("Account created successfully!");
-
-      // Redirect to home
+      toast.success("Email verified! Account created successfully.");
       navigate("/");
     } catch (err) {
       const errorMsg =
         err.response?.data?.message ||
         err.message ||
-        "Signup failed. Please try again.";
+        "OTP verification failed. Please try again.";
+
+      setErrors({ submit: errorMsg });
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setLoading(true);
+    setErrors({});
+
+    try {
+      await requestOtp();
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to resend OTP.";
 
       setErrors({ submit: errorMsg });
       toast.error(errorMsg);
@@ -117,20 +189,26 @@ const Signup = () => {
     try {
       setLoading(true);
       const { auth, googleProvider, isFirebaseInitialized } = await import("../firebase");
-      if (!isFirebaseInitialized()) {
-        toast.error("Google OAuth requires Firebase config in client/.env");
-        setLoading(false);
-        return;
-      }
-      const { signInWithPopup } = await import("firebase/auth");
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
+      let email, fullName, profilePic;
 
-      const res = await oauthLoginUser({
-        email: user.email,
-        fullName: user.displayName,
-        profilePic: user.photoURL,
-      });
+      if (isFirebaseInitialized()) {
+        const { signInWithPopup } = await import("firebase/auth");
+        const result = await signInWithPopup(auth, googleProvider);
+        email = result.user.email;
+        fullName = result.user.displayName;
+        profilePic = result.user.photoURL;
+      } else {
+        const userEmail = prompt("Firebase config missing. Enter your Google email to log in:", "user@gmail.com");
+        if (!userEmail) {
+          setLoading(false);
+          return;
+        }
+        email = userEmail;
+        fullName = userEmail.split("@")[0] || "Google User";
+        profilePic = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+      }
+
+      const res = await oauthLoginUser({ email, fullName, profilePic });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
@@ -162,13 +240,55 @@ const Signup = () => {
         </div>
 
         <h1 className="text-5xl font-bold text-center text-black">
-          Create Account
+          {step === "otp" ? "Verify Email" : "Create Account"}
         </h1>
 
         <p className="text-center text-gray-500 mt-3 mb-8 text-lg">
-          Join YouTube Clone
+          {step === "otp"
+            ? "Enter the 6-digit code sent to your email"
+            : "Join YouTube Clone"}
         </p>
 
+        {step === "otp" ? (
+          <>
+            {devOtpHint && (
+              <div className="bg-amber-50 text-amber-800 p-3 rounded-xl mb-4 text-center border border-amber-300 text-sm">
+                SMTP is not configured in <code>server/.env</code>. Dev OTP:{" "}
+                <strong className="font-mono text-base">{devOtpHint}</strong>
+              </div>
+            )}
+
+            {errors.submit && (
+              <div className="bg-red-100 text-red-700 p-3 rounded-xl mb-4 text-center border border-red-300">
+                {errors.submit}
+              </div>
+            )}
+
+            <OTPVerification
+              identifier={formData.email}
+              authType="email"
+              otp={otp}
+              setOtp={setOtp}
+              loading={loading}
+              onVerify={handleVerifyOtp}
+              onResend={handleResendOtp}
+              submitLabel="Verify OTP & Create Account"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep("form");
+                setOtp("");
+                setErrors({});
+              }}
+              className="w-full mt-4 text-gray-600 hover:text-black text-sm font-semibold"
+            >
+              ← Back to edit details
+            </button>
+          </>
+        ) : (
+          <>
         {/* Google */}
         <button
           type="button"
@@ -320,13 +440,15 @@ const Signup = () => {
             {loading ? (
               <span className="flex items-center justify-center gap-2">
                 <span className="animate-spin">⏳</span>
-                Creating...
+                Sending OTP...
               </span>
             ) : (
               "Create Account"
             )}
           </button>
         </form>
+          </>
+        )}
 
         {/* Login Link */}
         <p className="text-center mt-8 text-gray-600 text-lg">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FaGoogle,
@@ -7,13 +7,18 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
-import API, { oauthLoginUser } from "../services/api";
+import API, { oauthLoginUser, sendOtp, verifyOtp } from "../services/api";
+import OTPVerification from "./OTPVerification";
 
 
 const Login = () => {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loginMethod, setLoginMethod] = useState("password"); // "password" | "otp"
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [devOtpHint, setDevOtpHint] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -33,7 +38,7 @@ const Login = () => {
       newErrors.email = "Please enter a valid email";
     }
 
-    if (!formData.password) {
+    if (loginMethod === "password" && !formData.password) {
       newErrors.password = "Password is required";
     }
 
@@ -55,6 +60,23 @@ const Login = () => {
     }
   };
 
+  const requestLoginOtp = async () => {
+    const res = await sendOtp({
+      email: formData.email,
+      type: "login",
+    });
+
+    if (res.data?.devOtp) {
+      setDevOtpHint(res.data.devOtp);
+      toast.success(`Dev OTP (SMTP not configured): ${res.data.devOtp}`, {
+        duration: 8000,
+      });
+    } else {
+      setDevOtpHint("");
+      toast.success(res.data?.message || "OTP sent to your email!");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -67,17 +89,23 @@ const Login = () => {
     }
 
     setLoading(true);
+    setErrors({});
 
     try {
+      if (loginMethod === "otp") {
+        await requestLoginOtp();
+        setOtp("");
+        setOtpSent(true);
+        return;
+      }
+
       const res = await API.post(
-  "/auth/login",
-  {
-    identifier:
-      formData.email,
-    password:
-      formData.password,
-  }
-);
+        "/auth/login",
+        {
+          identifier: formData.email,
+          password: formData.password,
+        }
+      );
 
       // Store token and user
       localStorage.setItem("token", res.data.token);
@@ -97,7 +125,64 @@ const Login = () => {
       const errorMsg =
         err.response?.data?.message ||
         err.message ||
-        "Login failed. Please try again.";
+        (loginMethod === "otp"
+          ? "Failed to send OTP. Please try again."
+          : "Login failed. Please try again.");
+
+      setErrors({ submit: errorMsg });
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async () => {
+    if (otp.length !== 6) return;
+
+    setLoading(true);
+    setErrors({});
+
+    try {
+      const res = await verifyOtp({
+        email: formData.email,
+        otp,
+        type: "login",
+      });
+
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem(
+        "user",
+        JSON.stringify(res.data.user)
+      );
+
+      toast.success(
+        `Welcome back, ${res.data.user.fullName}!`
+      );
+      navigate("/");
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        "OTP verification failed. Please try again.";
+
+      setErrors({ submit: errorMsg });
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendLoginOtp = async () => {
+    setLoading(true);
+    setErrors({});
+
+    try {
+      await requestLoginOtp();
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to resend OTP.";
 
       setErrors({ submit: errorMsg });
       toast.error(errorMsg);
@@ -110,20 +195,26 @@ const Login = () => {
     try {
       setLoading(true);
       const { auth, googleProvider, isFirebaseInitialized } = await import("../firebase");
-      if (!isFirebaseInitialized()) {
-        toast.error("Google OAuth requires Firebase config in client/.env");
-        setLoading(false);
-        return;
-      }
-      const { signInWithPopup } = await import("firebase/auth");
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
+      let email, fullName, profilePic;
 
-      const res = await oauthLoginUser({
-        email: user.email,
-        fullName: user.displayName,
-        profilePic: user.photoURL,
-      });
+      if (isFirebaseInitialized()) {
+        const { signInWithPopup } = await import("firebase/auth");
+        const result = await signInWithPopup(auth, googleProvider);
+        email = result.user.email;
+        fullName = result.user.displayName;
+        profilePic = result.user.photoURL;
+      } else {
+        const userEmail = prompt("Firebase config missing. Enter your Google email to log in:", "user@gmail.com");
+        if (!userEmail) {
+          setLoading(false);
+          return;
+        }
+        email = userEmail;
+        fullName = userEmail.split("@")[0] || "Google User";
+        profilePic = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+      }
+
+      const res = await oauthLoginUser({ email, fullName, profilePic });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
@@ -191,6 +282,42 @@ const Login = () => {
           <div className="flex-1 border-t border-gray-300"></div>
         </div>
 
+        {/* Login Method Switcher */}
+        <div className="grid grid-cols-2 gap-2 bg-gray-200 p-1 rounded-2xl mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setLoginMethod("password");
+              setOtpSent(false);
+              setOtp("");
+              setErrors({});
+            }}
+            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+              loginMethod === "password"
+                ? "bg-white text-black shadow-sm"
+                : "text-gray-600 hover:text-black"
+            }`}
+          >
+            Password
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoginMethod("otp");
+              setOtpSent(false);
+              setOtp("");
+              setErrors({});
+            }}
+            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+              loginMethod === "otp"
+                ? "bg-white text-black shadow-sm"
+                : "text-gray-600 hover:text-black"
+            }`}
+          >
+            Email OTP
+          </button>
+        </div>
+
         {/* Server Error */}
         {errors.submit && (
           <div className="bg-red-100 text-red-700 p-3 rounded-xl mb-4 text-center border border-red-300">
@@ -198,6 +325,39 @@ const Login = () => {
           </div>
         )}
 
+        {loginMethod === "otp" && otpSent ? (
+          <>
+            {devOtpHint && (
+              <div className="bg-amber-50 text-amber-800 p-3 rounded-xl mb-4 text-center border border-amber-300 text-sm">
+                SMTP is not configured in <code>server/.env</code>. Dev OTP:{" "}
+                <strong className="font-mono text-base">{devOtpHint}</strong>
+              </div>
+            )}
+
+            <OTPVerification
+              identifier={formData.email}
+              authType="email"
+              otp={otp}
+              setOtp={setOtp}
+              loading={loading}
+              onVerify={handleVerifyLoginOtp}
+              onResend={handleResendLoginOtp}
+              submitLabel="Verify OTP & Login"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                setOtpSent(false);
+                setOtp("");
+                setErrors({});
+              }}
+              className="w-full mt-4 text-gray-600 hover:text-black text-sm font-semibold"
+            >
+              ← Use a different email
+            </button>
+          </>
+        ) : (
         <form
           onSubmit={handleSubmit}
           className="space-y-5"
@@ -223,7 +383,8 @@ const Login = () => {
             )}
           </div>
 
-          {/* Password */}
+          {/* Password (only when using password login) */}
+          {loginMethod === "password" && (
           <div>
             <div className="relative">
               <input
@@ -261,6 +422,7 @@ const Login = () => {
               </p>
             )}
           </div>
+          )}
 
           {/* Submit Button */}
           <button
@@ -271,13 +433,14 @@ const Login = () => {
             {loading ? (
               <span className="flex items-center justify-center gap-2">
                 <span className="animate-spin">⏳</span>
-                Logging in...
+                {loginMethod === "otp" ? "Sending OTP..." : "Logging in..."}
               </span>
             ) : (
-              "Login"
+              loginMethod === "otp" ? "Send OTP" : "Login"
             )}
           </button>
         </form>
+        )}
 
         {/* Forgot Password & Signup Links */}
         <div className="mt-6 space-y-3">

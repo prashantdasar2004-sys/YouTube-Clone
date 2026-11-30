@@ -1,7 +1,6 @@
-import React, {
+import {
   useEffect,
   useState,
-  useCallback,
   useMemo,
 } from "react";
 import toast from "react-hot-toast";
@@ -11,6 +10,125 @@ import Sidebar from "../components/Sidebar/Sidebar";
 import VideoCard from "../components/VideoCard/VideoCard";
 
 import { getVideos } from "../services/api";
+
+const LoadingState = () => (
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      height: "50vh",
+      flexDirection: "column",
+      gap: "20px",
+    }}
+  >
+    <div
+      style={{
+        animation: "spin 1s linear infinite",
+        fontSize: "40px",
+      }}
+    >
+      ⏳
+    </div>
+    <div style={{ color: "#aaa", fontSize: "18px" }}>
+      Loading videos...
+    </div>
+
+    <style>{`
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+    `}</style>
+  </div>
+);
+
+const ErrorState = ({ error, onRetry }) => (
+  <div
+    style={{
+      textAlign: "center",
+      marginTop: "120px",
+      padding: "40px 20px",
+      backgroundColor: "rgba(255, 107, 107, 0.1)",
+      borderRadius: "12px",
+      border: "1px solid rgba(255, 107, 107, 0.3)",
+    }}
+  >
+    <div style={{ fontSize: "40px", marginBottom: "15px" }}>
+      ⚠️
+    </div>
+    <h2
+      style={{
+        fontSize: "28px",
+        marginBottom: "10px",
+        color: "#ff6b6b",
+      }}
+    >
+      Error Loading Videos
+    </h2>
+    <p
+      style={{
+        color: "#aaa",
+        fontSize: "15px",
+        marginBottom: "20px",
+      }}
+    >
+      {error}
+    </p>
+    <button
+      onClick={onRetry}
+      style={{
+        padding: "10px 24px",
+        backgroundColor: "#ff6b6b",
+        color: "#fff",
+        border: "none",
+        borderRadius: "20px",
+        fontSize: "14px",
+        fontWeight: "600",
+        cursor: "pointer",
+        transition: "all 0.3s ease",
+      }}
+      onMouseEnter={(e) => {
+        e.target.style.backgroundColor = "#ff5252";
+      }}
+      onMouseLeave={(e) => {
+        e.target.style.backgroundColor = "#ff6b6b";
+      }}
+    >
+      Try Again
+    </button>
+  </div>
+);
+
+const EmptyState = () => (
+  <div
+    style={{
+      textAlign: "center",
+      marginTop: "120px",
+    }}
+  >
+    <div style={{ fontSize: "50px", marginBottom: "15px" }}>
+      📺
+    </div>
+    <h2
+      style={{
+        fontSize: "30px",
+        marginBottom: "10px",
+        color: "#fff",
+      }}
+    >
+      No videos found 😕
+    </h2>
+    <p
+      style={{
+        color: "#aaa",
+        fontSize: "15px",
+      }}
+    >
+      Try another category or check back later
+    </p>
+  </div>
+);
 
 function Home() {
   const [videos, setVideos] = useState([]);
@@ -66,45 +184,46 @@ function Home() {
     return [...baseCategories, ...uniqueCategories];
   }, [videos]);
 
-  // Fetch videos function with proper error handling
-  const fetchVideos = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null); // Clear previous errors
-
-      const res = await getVideos();
-
-      // Filter out shorts
-      const normalVideos = res.data.filter(
-        (video) => video.type !== "short"
-      );
-
-      setVideos(normalVideos);
-
-      if (normalVideos.length === 0) {
-        toast("No videos available yet", {
-          icon: "📺",
-        });
-      }
-    } catch (err) {
-      // Proper error handling
-      const errorMsg =
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to load videos. Please try again.";
-
-      console.error("Error fetching videos:", err);
-      setError(errorMsg);
-      toast.error(errorMsg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Fetch videos on component mount
   useEffect(() => {
+    let isMounted = true;
+
+    async function fetchVideos() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const res = await getVideos({ type: "all" });
+        if (!isMounted) return;
+
+        const allVideos = res.data || [];
+        setVideos(allVideos);
+
+        if (allVideos.length === 0) {
+          toast("No videos available yet", {
+            icon: "📺",
+          });
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        const errorMsg =
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to load videos. Please try again.";
+
+        console.error("Error fetching videos:", err);
+        setError(errorMsg);
+        toast.error(errorMsg);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
     fetchVideos();
-  }, [fetchVideos]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Filter videos based on selected category
   const filteredVideos = useMemo(() => {
@@ -112,131 +231,10 @@ function Home() {
       ? videos
       : videos.filter(
           (video) =>
-            video.category === selectedCategory
+            (video.category || "All").toLowerCase() ===
+            selectedCategory.toLowerCase()
         );
   }, [videos, selectedCategory]);
-
-  // Render loading skeleton
-  const LoadingState = () => (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        height: "50vh",
-        flexDirection: "column",
-        gap: "20px",
-      }}
-    >
-      <div
-        style={{
-          animation: "spin 1s linear infinite",
-          fontSize: "40px",
-        }}
-      >
-        ⏳
-      </div>
-      <div style={{ color: "#aaa", fontSize: "18px" }}>
-        Loading videos...
-      </div>
-
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
-    </div>
-  );
-
-  // Render error state with retry button
-  const ErrorState = () => (
-    <div
-      style={{
-        textAlign: "center",
-        marginTop: "120px",
-        padding: "40px 20px",
-        backgroundColor: "rgba(255, 107, 107, 0.1)",
-        borderRadius: "12px",
-        border: "1px solid rgba(255, 107, 107, 0.3)",
-      }}
-    >
-      <div style={{ fontSize: "40px", marginBottom: "15px" }}>
-        ⚠️
-      </div>
-      <h2
-        style={{
-          fontSize: "28px",
-          marginBottom: "10px",
-          color: "#ff6b6b",
-        }}
-      >
-        Error Loading Videos
-      </h2>
-      <p
-        style={{
-          color: "#aaa",
-          fontSize: "15px",
-          marginBottom: "20px",
-        }}
-      >
-        {error}
-      </p>
-      <button
-        onClick={fetchVideos}
-        style={{
-          padding: "10px 24px",
-          backgroundColor: "#ff6b6b",
-          color: "#fff",
-          border: "none",
-          borderRadius: "20px",
-          fontSize: "14px",
-          fontWeight: "600",
-          cursor: "pointer",
-          transition: "all 0.3s ease",
-        }}
-        onMouseEnter={(e) => {
-          e.target.style.backgroundColor = "#ff5252";
-        }}
-        onMouseLeave={(e) => {
-          e.target.style.backgroundColor = "#ff6b6b";
-        }}
-      >
-        Try Again
-      </button>
-    </div>
-  );
-
-  // Render empty state
-  const EmptyState = () => (
-    <div
-      style={{
-        textAlign: "center",
-        marginTop: "120px",
-      }}
-    >
-      <div style={{ fontSize: "50px", marginBottom: "15px" }}>
-        📺
-      </div>
-      <h2
-        style={{
-          fontSize: "30px",
-          marginBottom: "10px",
-          color: "#fff",
-        }}
-      >
-        No videos found 😕
-      </h2>
-      <p
-        style={{
-          color: "#aaa",
-          fontSize: "15px",
-        }}
-      >
-        Try another category or check back later
-      </p>
-    </div>
-  );
 
   return (
     <>
@@ -319,7 +317,7 @@ function Home() {
           {loading ? (
             <LoadingState />
           ) : error ? (
-            <ErrorState />
+            <ErrorState error={error} onRetry={() => window.location.reload()} />
           ) : filteredVideos.length === 0 ? (
             <EmptyState />
           ) : (

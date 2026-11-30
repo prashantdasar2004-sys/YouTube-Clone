@@ -110,9 +110,9 @@
 
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
+import VideoCard from "../../components/VideoCard/VideoCard";
 import { getHistory } from "../../services/api";
 
 function History() {
@@ -120,19 +120,30 @@ function History() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchHistory();
-  }, []);
+    let isMounted = true;
 
-  const fetchHistory = async () => {
-    try {
-      const res = await getHistory();
-      setHistory(res.data);
-    } catch (error) {
-      console.error("Error fetching history:", error);
-    } finally {
-      setLoading(false);
+    async function fetchHistory() {
+      try {
+        setLoading(true);
+        const res = await getHistory();
+        if (isMounted) {
+          setHistory(res.data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching history:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     }
-  };
+
+    fetchHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <>
@@ -180,49 +191,7 @@ function History() {
                 if (!item.videoId) return null;
 
                 return (
-                  <Link
-                    key={item._id}
-                    to={`/video/${item.videoId._id}`}
-                    style={{ textDecoration: "none", color: "#fff" }}
-                  >
-                    <div
-                      style={{
-                        background: "#181818",
-                        borderRadius: "16px",
-                        overflow: "hidden",
-                        boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
-                        transition: "0.3s",
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-5px)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.transform = "translateY(0)")}
-                    >
-                      {/* Thumbnail Logic: Use placeholder instead of <video> tag */}
-                      <img
-                        src={item.videoId.thumbnail || "https://via.placeholder.com/500x280?text=No+Thumbnail"}
-                        alt="thumbnail"
-                        style={{
-                          width: "100%",
-                          height: "220px",
-                          objectFit: "cover",
-                        }}
-                      />
-
-                      <div style={{ padding: "15px" }}>
-                        <h3 style={{ margin: "0 0 10px", fontSize: "18px" }}>
-                          {item.videoId.title}
-                        </h3>
-
-                        <p style={{ color: "#aaa", margin: "6px 0", fontSize: "14px" }}>
-                          👁️ {item.videoId.views} views
-                        </p>
-
-                        <p style={{ color: "#777", fontSize: "12px" }}>
-                          Watched recently
-                        </p>
-                      </div>
-                    </div>
-                  </Link>
+                  <VideoCard key={item._id || item.videoId._id} video={item.videoId} />
                 );
               })}
             </div>

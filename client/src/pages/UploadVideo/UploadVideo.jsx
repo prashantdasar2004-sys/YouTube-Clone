@@ -14,12 +14,13 @@ function UploadVideo() {
   const [thumbnail, setThumbnail] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState("");
   const [loading, setLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [type, setType] = useState("video");
   const [category, setCategory] = useState("All");
 
   const categories = [
     "All", "Music", "Gaming", "News", "Movies", 
-    "Coding", "React", "Technology", "Sports",
+    "Coding", "React", "JavaScript", "Technology", "Sports",
   ];
 
   // Redirect to login if user is not authenticated
@@ -51,6 +52,7 @@ function UploadVideo() {
 
     try {
       setLoading(true);
+      setUploadProgress(0);
       const formData = new FormData();
       formData.append("title", title);
       formData.append("description", description);
@@ -62,7 +64,14 @@ function UploadVideo() {
         formData.append("thumbnail", thumbnail);
       }
 
-      await uploadVideo(formData);
+      await uploadVideo(formData, (progressEvent) => {
+        if (progressEvent.total) {
+          const percent = Math.round(
+            (progressEvent.loaded * 100) / progressEvent.total
+          );
+          setUploadProgress(percent);
+        }
+      });
 
       toast.success(type === "short" ? "Short uploaded successfully!" : "Video uploaded successfully!");
       navigate(type === "short" ? "/shorts" : "/");
@@ -78,6 +87,7 @@ function UploadVideo() {
       }
     } finally {
       setLoading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -176,12 +186,31 @@ function UploadVideo() {
                 )}
               </div>
 
+              {loading && (
+                <div style={{ marginTop: "24px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#ccc", marginBottom: "8px" }}>
+                    <span>{uploadProgress < 100 ? "Uploading file..." : "Saving video..."}</span>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <div style={{ width: "100%", height: "8px", background: "#2b2b2b", borderRadius: "999px", overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${uploadProgress}%`,
+                        height: "100%",
+                        background: "#ff0000",
+                        transition: "width 0.2s ease",
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
                 style={{
                   width: "100%",
-                  marginTop: "35px",
+                  marginTop: loading ? "16px" : "35px",
                   background: loading ? "#555" : "#ff0000",
                   color: "#fff",
                   border: "none",
@@ -193,7 +222,11 @@ function UploadVideo() {
                   transition: "0.2s",
                 }}
               >
-                {loading ? "Uploading..." : `Upload ${type === "short" ? "Short" : "Video"}`}
+                {loading
+                  ? uploadProgress < 100
+                    ? `Uploading... ${uploadProgress}%`
+                    : "Finalizing..."
+                  : `Upload ${type === "short" ? "Short" : "Video"}`}
               </button>
             </form>
           </div>

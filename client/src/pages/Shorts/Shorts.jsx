@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaHeart,
   FaShare,
@@ -21,6 +21,15 @@ import API, {
 } from "../../services/api";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+const getCurrentUser = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch {
+    return null;
+  }
+};
 
 // --- SUB-COMPONENT: Individual Short Video ---
 const ShortVideo = ({
@@ -219,32 +228,41 @@ function Shorts() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchShorts();
-  }, []);
+    let isMounted = true;
 
-  const fetchShorts = async () => {
-    try {
-      setLoading(true);
-      const res = await getVideos();
-      const shortsList = res.data.filter((v) => v.type === "short");
-      setVideos(shortsList);
+    async function fetchShorts() {
+      try {
+        setLoading(true);
+        const res = await getVideos({ type: "short" });
+        if (!isMounted) return;
 
-      const user = JSON.parse(localStorage.getItem("user") || "null");
-      const subscribedMap = {};
-      shortsList.forEach((v) => {
-        if (v.userId?._id) {
-          subscribedMap[v.userId._id] = (
-            user?.subscribedChannels || []
-          ).includes(v.userId._id);
-        }
-      });
-      setSubscribed(subscribedMap);
-    } catch (error) {
-      console.error("Fetch Shorts Error:", error);
-    } finally {
-      setLoading(false);
+        const shortsList = (res.data || []).filter((v) => v.type === "short");
+        setVideos(shortsList);
+
+        const user = getCurrentUser();
+        const subscribedMap = {};
+        shortsList.forEach((v) => {
+          if (v.userId?._id) {
+            subscribedMap[v.userId._id] = (
+              user?.subscribedChannels || []
+            ).includes(v.userId._id);
+          }
+        });
+        setSubscribed(subscribedMap);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error("Fetch Shorts Error:", error);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
     }
-  };
+
+    fetchShorts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleLike = async (videoId) => {
     try {

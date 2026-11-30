@@ -7,22 +7,33 @@ import { getLikedVideos } from "../../services/api";
 
 function LikedVideos() {
   const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true); // Added loading state
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchLiked();
-  }, []);
+    let isMounted = true;
 
-  const fetchLiked = async () => {
-    try {
-      const res = await getLikedVideos();
-      setVideos(res.data);
-    } catch (error) {
-      console.error("Error fetching liked videos:", error);
-    } finally {
-      setLoading(false); // Stop loading regardless of success or error
+    async function fetchLiked() {
+      try {
+        setLoading(true);
+        const res = await getLikedVideos();
+        if (isMounted) {
+          setVideos(res.data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching liked videos:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     }
-  };
+
+    fetchLiked();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <>

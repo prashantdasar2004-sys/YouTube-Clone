@@ -347,7 +347,9 @@ const updateProfile = async (req, res) => {
     if (req.body.removeProfilePic === "true") {
       user.profilePic = "";
     } else if (req.file) {
-      user.profilePic = req.file.path;
+      user.profilePic = req.file.path?.startsWith("http")
+        ? req.file.path
+        : `/uploads/${req.file.filename}`;
     }
 
     await user.save();
@@ -367,17 +369,20 @@ const updateProfile = async (req, res) => {
 // ==========================================
 const subscribeChannel = async (req, res) => {
   try {
-    const currentUserId = req.user.id;
+    const currentUser = req.user;
+    const currentUserId = req.user._id || req.user.id;
     const channelId = req.params.id;
 
-    if (currentUserId === channelId) {
+    if (currentUserId.toString() === channelId.toString()) {
       return res.status(400).json({ message: "You cannot subscribe to yourself" });
     }
 
     const channel = await User.findById(channelId);
     if (!channel) return res.status(404).json({ message: "Channel not found" });
 
-    const isAlreadySubscribed = currentUser.subscribedChannels.includes(channelId); // Simplified check
+    const isAlreadySubscribed = (currentUser.subscribedChannels || []).some(
+      (id) => id.toString() === channelId.toString()
+    );
 
     if (isAlreadySubscribed) {
       // ATOMIC UNSUBSCRIBE
@@ -441,9 +446,36 @@ const getChannel = async (req, res) => {
   }
 };
 
+// ==========================================
+// SEARCH CHANNELS
+// ==========================================
+const searchChannels = async (req, res) => {
+  try {
+    const rawQuery = (req.query.q || "").trim().replace(/^@+/, "");
+    if (!rawQuery) {
+      return res.status(200).json([]);
+    }
+
+    const escaped = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "i");
+
+    const channels = await User.find({
+      $or: [{ username: regex }, { fullName: regex }],
+    })
+      .select("fullName username profilePic subscribers")
+      .limit(20);
+
+    res.status(200).json(channels);
+  } catch (error) {
+    console.error("Channel Search Error:", error);
+    res.status(500).json({ message: "Failed to search channels" });
+  }
+};
+
 module.exports = {
   updateProfile,
   subscribeChannel,
   getChannel,
   getSubscriptionsFeed,
+  searchChannels,
 };

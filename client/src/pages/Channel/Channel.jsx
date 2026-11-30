@@ -1,596 +1,51 @@
-
-// import {
-//   useEffect,
-//   useState,
-// } from "react";
-
-// import {
-//   useParams,
-//   Link,
-// } from "react-router-dom";
-
-// import Navbar
-// from "../../components/Navbar/Navbar";
-
-// import Sidebar
-// from "../../components/Sidebar/Sidebar";
-
-// import {
-//   getChannel,
-//   subscribeChannel,
-// } from "../../services/api";
-
-// function Channel() {
-//   const { id } =
-//     useParams();
-
-//   const [
-//     channel,
-//     setChannel,
-//   ] = useState(
-//     null
-//   );
-
-//   const [
-//     videos,
-//     setVideos,
-//   ] = useState([]);
-
-//   const [
-//     subscribed,
-//     setSubscribed,
-//   ] = useState(
-//     false
-//   );
-
-//   const user =
-//     JSON.parse(
-//       localStorage.getItem(
-//         "user"
-//       ) || "null"
-//     );
-
-//   useEffect(() => {
-//     fetchChannel();
-//   }, [id]);
-
-//   const fetchChannel =
-//     async () => {
-//       try {
-//         const res =
-//           await getChannel(
-//             id
-//           );
-
-//         setChannel(
-//           res.data.user
-//         );
-
-//         // Hide shorts
-//         setVideos(
-//           res.data.videos.filter(
-//             (
-//               video
-//             ) =>
-//               video.type !==
-//               "short"
-//           )
-//         );
-
-//         setSubscribed(
-//           (
-//             user
-//               ?.subscribedChannels ||
-//             []
-//           ).includes(
-//             id
-//           )
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   const handleSubscribe =
-//     async () => {
-//       try {
-//         const res =
-//           await subscribeChannel(
-//             id
-//           );
-
-//         setSubscribed(
-//           res.data
-//             .subscribed
-//         );
-
-//         setChannel(
-//           (
-//             prev
-//           ) => ({
-//             ...prev,
-//             subscribers:
-//               res.data
-//                 .subscribed
-//                 ? [
-//                     ...(prev
-//                       .subscribers ||
-//                       []),
-//                     "new",
-//                   ]
-//                 : prev.subscribers.slice(
-//                     0,
-//                     -1
-//                   ),
-//           })
-//         );
-//       } catch (
-//         error
-//       ) {
-//         console.log(
-//           error
-//         );
-//       }
-//     };
-
-//   if (!channel)
-//     return (
-//       <h2
-//         style={{
-//           color:
-//             "#fff",
-//           padding:
-//             "100px",
-//         }}
-//       >
-//         Loading...
-//       </h2>
-//     );
-
-//   return (
-//     <>
-//       <Navbar />
-
-//       <div
-//         style={{
-//           display:
-//             "flex",
-//           background:
-//             "#0f0f0f",
-//           minHeight:
-//             "100vh",
-//           color:
-//             "#fff",
-//         }}
-//       >
-//         <Sidebar />
-
-//         <div
-//           style={{
-//             flex: 1,
-
-//             marginLeft:
-//               window.innerWidth <
-//               768
-//                 ? "80px"
-//                 : "240px",
-
-//             padding:
-//               "95px 30px",
-//           }}
-//         >
-//           {/* Banner */}
-//           <div
-//             style={{
-//               width:
-//                 "100%",
-//               height:
-//                 "240px",
-
-//               borderRadius:
-//                 "28px",
-
-//               background:
-//                 "linear-gradient(to right,#141414,#272727,#3f3f3f)",
-
-//               marginBottom:
-//                 "35px",
-
-//               overflow:
-//                 "hidden",
-//             }}
-//           />
-
-//           {/* Channel Info */}
-//           <div
-//             style={{
-//               display:
-//                 "flex",
-
-//               flexDirection:
-//                 window.innerWidth <
-//                 768
-//                   ? "column"
-//                   : "row",
-
-//               justifyContent:
-//                 "space-between",
-
-//               alignItems:
-//                 window.innerWidth <
-//                 768
-//                   ? "center"
-//                   : "center",
-
-//               gap:
-//                 "20px",
-
-//               marginBottom:
-//                 "40px",
-//             }}
-//           >
-//             <div
-//               style={{
-//                 display:
-//                   "flex",
-
-//                 flexDirection:
-//                   window.innerWidth <
-//                   768
-//                     ? "column"
-//                     : "row",
-
-//                 alignItems:
-//                   "center",
-
-//                 gap:
-//                   "25px",
-//               }}
-//             >
-//               {/* Profile Pic */}
-//               <img
-//                 src={
-//                   channel.profilePic ||
-//                   "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-//                 }
-//                 alt="profile"
-//                 style={{
-//                   width:
-//                     "150px",
-
-//                   height:
-//                     "150px",
-
-//                   borderRadius:
-//                     "50%",
-
-//                   objectFit:
-//                     "cover",
-
-//                   border:
-//                     "5px solid #0f0f0f",
-
-//                   boxShadow:
-//                     "0 8px 25px rgba(0,0,0,0.35)",
-//                 }}
-//               />
-
-//               {/* Info */}
-//               <div
-//                 style={{
-//                   textAlign:
-//                     window.innerWidth <
-//                     768
-//                       ? "center"
-//                       : "left",
-//                 }}
-//               >
-//                 <h1
-//                   style={{
-//                     margin:
-//                       0,
-
-//                     fontSize:
-//                       "36px",
-//                   }}
-//                 >
-//                   {
-//                     channel.fullName ||
-//                     channel.username
-//                   }
-//                 </h1>
-
-//                 <p
-//                   style={{
-//                     color:
-//                       "#aaa",
-
-//                     margin:
-//                       "10px 0",
-//                   }}
-//                 >
-//                   @
-//                   {
-//                     channel.username
-//                   }
-//                 </p>
-
-//                 <p
-//                   style={{
-//                     color:
-//                       "#aaa",
-//                   }}
-//                 >
-//                   {
-//                     channel
-//                       .subscribers
-//                       ?.length ||
-//                     0
-//                   }{" "}
-//                   subscribers •{" "}
-//                   {
-//                     videos.length
-//                   }{" "}
-//                   videos
-//                 </p>
-//               </div>
-//             </div>
-
-//             {/* Subscribe Button */}
-//             {user?._id !==
-//               channel._id && (
-//               <button
-//                 onClick={
-//                   handleSubscribe
-//                 }
-//                 style={{
-//                   border:
-//                     "none",
-
-//                   background:
-//                     subscribed
-//                       ? "#272727"
-//                       : "#ff0000",
-
-//                   color:
-//                     "#fff",
-
-//                   padding:
-//                     "14px 30px",
-
-//                   borderRadius:
-//                     "999px",
-
-//                   cursor:
-//                     "pointer",
-
-//                   fontWeight:
-//                     "600",
-
-//                   fontSize:
-//                     "16px",
-
-//                   transition:
-//                     "0.2s",
-//                 }}
-//               >
-//                 {subscribed
-//                   ? "✓ Subscribed"
-//                   : "Subscribe"}
-//               </button>
-//             )}
-//           </div>
-
-//           {/* Videos */}
-//           <h2
-//             style={{
-//               marginBottom:
-//                 "25px",
-//             }}
-//           >
-//             Videos
-//           </h2>
-
-//           {videos.length ===
-//           0 ? (
-//             <div
-//               style={{
-//                 background:
-//                   "#181818",
-
-//                 padding:
-//                   "60px",
-
-//                 borderRadius:
-//                   "22px",
-
-//                 textAlign:
-//                   "center",
-//               }}
-//             >
-//               <h2>
-//                 No videos
-//                 uploaded 😕
-//               </h2>
-
-//               <p
-//                 style={{
-//                   color:
-//                     "#aaa",
-//                 }}
-//               >
-//                 This channel
-//                 has not uploaded
-//                 any videos yet.
-//               </p>
-//             </div>
-//           ) : (
-//             <div
-//               style={{
-//                 display:
-//                   "grid",
-
-//                 gridTemplateColumns:
-//                   window.innerWidth <
-//                   768
-//                     ? "1fr"
-//                     : "repeat(auto-fill,minmax(330px,1fr))",
-
-//                 gap:
-//                   "26px",
-//               }}
-//             >
-//               {videos.map(
-//                 (
-//                   video
-//                 ) => (
-//                   <Link
-//                     key={
-//                       video._id
-//                     }
-//                     to={`/video/${video._id}`}
-//                     style={{
-//                       textDecoration:
-//                         "none",
-
-//                       color:
-//                         "#fff",
-//                     }}
-//                   >
-//                     <div
-//                       style={{
-//                         background:
-//                           "#181818",
-
-//                         borderRadius:
-//                           "18px",
-
-//                         overflow:
-//                           "hidden",
-
-//                         cursor:
-//                           "pointer",
-
-//                         transition:
-//                           "0.25s",
-//                       }}
-//                       onMouseEnter={(
-//                         e
-//                       ) => {
-//                         e.currentTarget.style.transform =
-//                           "translateY(-6px)";
-//                       }}
-//                       onMouseLeave={(
-//                         e
-//                       ) => {
-//                         e.currentTarget.style.transform =
-//                           "translateY(0)";
-//                       }}
-//                     >
-//                       <img
-//                         src={
-//                           video.thumbnail ||
-//                           "https://via.placeholder.com/500x280"
-//                         }
-//                         alt="thumbnail"
-//                         style={{
-//                           width:
-//                             "100%",
-
-//                           height:
-//                             "220px",
-
-//                           objectFit:
-//                             "cover",
-//                         }}
-//                       />
-
-//                       <div
-//                         style={{
-//                           padding:
-//                             "16px",
-//                         }}
-//                       >
-//                         <h3
-//                           style={{
-//                             margin:
-//                               "0 0 8px",
-//                           }}
-//                         >
-//                           {
-//                             video.title
-//                           }
-//                         </h3>
-
-//                         <p
-//                           style={{
-//                             color:
-//                               "#aaa",
-//                             margin:
-//                               "0 0 5px",
-//                           }}
-//                         >
-//                           👁️{" "}
-//                           {
-//                             video.views
-//                           }{" "}
-//                           views
-//                         </p>
-
-//                         <p
-//                           style={{
-//                             color:
-//                               "#777",
-//                             fontSize:
-//                               "14px",
-//                             margin:
-//                               0,
-//                           }}
-//                         >
-//                           {new Date(
-//                             video.createdAt
-//                           ).toLocaleDateString()}
-//                         </p>
-//                       </div>
-//                     </div>
-//                   </Link>
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
-import { getChannel, subscribeChannel } from "../../services/api";
+import { getChannel, subscribeChannel, getMediaUrl, isVideoUrl } from "../../services/api";
+
+const getCurrentUser = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch {
+    return null;
+  }
+};
 
 function Channel() {
   const { id } = useParams();
   const [channel, setChannel] = useState(null);
   const [videos, setVideos] = useState([]);
   const [subscribed, setSubscribed] = useState(false);
-  
-  // Move user to state or retrieve inside useEffect to ensure it's current
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => getCurrentUser());
 
   useEffect(() => {
-    const currentUser = JSON.parse(localStorage.getItem("user") || "null");
-    setUser(currentUser);
-    fetchChannel(currentUser);
-  }, [id]);
+    let isMounted = true;
+    const currentUser = getCurrentUser();
 
-  const fetchChannel = async (currentUser) => {
-    try {
-      const res = await getChannel(id);
-      setChannel(res.data.user);
-      setVideos(res.data.videos.filter((video) => video.type !== "short"));
-      
-      // Check subscription status
-      setSubscribed((currentUser?.subscribedChannels || []).includes(id));
-    } catch (error) {
-      console.error("Error fetching channel:", error);
+    async function fetchChannel() {
+      try {
+        const res = await getChannel(id);
+        if (!isMounted) return;
+        setChannel(res.data.user);
+        setVideos((res.data.videos || []).filter((video) => video.type !== "short"));
+        
+        setSubscribed((currentUser?.subscribedChannels || []).includes(id));
+      } catch (error) {
+        if (!isMounted) return;
+        console.error("Error fetching channel:", error);
+      }
     }
-  };
+
+    if (id) {
+      fetchChannel();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
 
   const handleSubscribe = async () => {
     try {
@@ -600,10 +55,10 @@ function Channel() {
       setSubscribed(isSubscribed);
 
       setChannel((prev) => {
-        // Correct way to update subscriber count
+        if (!prev) return prev;
         const currentSubscribers = prev.subscribers || [];
         const newCount = isSubscribed 
-          ? [...currentSubscribers, "temp_id"] // Add a placeholder or use actual ID from API
+          ? [...currentSubscribers, "temp_id"]
           : currentSubscribers.slice(0, -1);
           
         return { ...prev, subscribers: newCount };
@@ -622,34 +77,42 @@ function Channel() {
         <Sidebar />
         <div style={{ 
           flex: 1, 
-          // Instead of window.innerWidth, use a CSS class or a simple margin that works with your Sidebar
           marginLeft: "240px", 
           padding: "95px 30px",
         }} 
         className="channel-container"> 
-          {/* Note: I recommend moving the "window.innerWidth" styles to a CSS file using @media queries */}
           
-          {/* Banner */}
+          {/* Unified Channel Header Card */}
           <div style={{
-            width: "100%", height: "240px", borderRadius: "28px",
-            background: "linear-gradient(to right,#141414,#272727,#3f3f3f)",
-            marginBottom: "35px", overflow: "hidden",
-          }} />
-
-          {/* Channel Info */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "20px", marginBottom: "40px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "25px" }}>
+            display: "flex", justifyContent: "space-between", alignItems: "center",
+            padding: "28px 32px",
+            background: "linear-gradient(135deg, rgba(255, 0, 51, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)",
+            borderRadius: "20px",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
+            marginBottom: "36px",
+            flexWrap: "wrap", gap: "24px"
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "22px" }}>
               <img
-                src={channel.profilePic || "https://cdn-icons-png.flaticon.com/512/149/149071.png"}
+                src={getMediaUrl(channel.profilePic) || "https://cdn-icons-png.flaticon.com/512/149/149071.png"}
                 alt="profile"
-                style={{ width: "150px", height: "150px", borderRadius: "50%", objectFit: "cover", border: "5px solid #0f0f0f" }}
+                style={{
+                  width: "105px", height: "105px", borderRadius: "50%",
+                  objectFit: "cover", border: "3px solid rgba(255, 255, 255, 0.15)",
+                  boxShadow: "0 8px 24px rgba(255,0,51,0.25)", background: "#1c1c26"
+                }}
               />
               <div>
-                <h1 style={{ margin: 0, fontSize: "36px" }}>{channel.fullName || channel.username}</h1>
-                <p style={{ color: "#aaa", margin: "10px 0" }}>@{channel.username}</p>
-                <p style={{ color: "#aaa" }}>
-                  {channel.subscribers?.length || 0} subscribers • {videos.length} videos
-                </p>
+                <h1 style={{ margin: 0, fontSize: "28px", fontWeight: "700", color: "#fff", letterSpacing: "-0.5px" }}>
+                  {channel.fullName || channel.username}
+                </h1>
+                <p style={{ color: "#ff4d4d", margin: "4px 0 10px 0", fontSize: "14px", fontWeight: "600" }}>@{channel.username}</p>
+                <div style={{ display: "flex", gap: "16px", color: "#9090a0", fontSize: "14px", fontWeight: "500" }}>
+                  <span><strong style={{ color: "#fff" }}>{channel.subscribers?.length || 0}</strong> subscribers</span>
+                  <span>•</span>
+                  <span><strong style={{ color: "#fff" }}>{videos.length}</strong> videos</span>
+                </div>
               </div>
             </div>
 
@@ -658,39 +121,61 @@ function Channel() {
                 onClick={handleSubscribe}
                 style={{
                   border: "none",
-                  background: subscribed ? "#272727" : "#ff0000",
-                  color: "#fff", padding: "14px 30px", borderRadius: "999px",
-                  cursor: "pointer", fontWeight: "600", fontSize: "16px", transition: "0.2s",
+                  background: subscribed ? "rgba(255,255,255,0.12)" : "linear-gradient(135deg, #ff0033, #cc0029)",
+                  color: "#fff", padding: "11px 26px", borderRadius: "24px",
+                  cursor: "pointer", fontWeight: "600", fontSize: "14px", transition: "all 0.2s ease",
+                  boxShadow: subscribed ? "none" : "0 4px 14px rgba(255,0,51,0.35)",
                 }}
               >
-                {subscribed ? "✓ Subscribed" : "Subscribe"}
+                {subscribed ? "✓ Subscribed" : "+ Subscribe"}
               </button>
             )}
           </div>
 
           {/* Videos Grid */}
-          <h2 style={{ marginBottom: "25px" }}>Videos</h2>
+          <h2 style={{ marginBottom: "20px", fontSize: "22px", fontWeight: "700" }}>Channel Videos</h2>
           {videos.length === 0 ? (
-            <div style={{ background: "#181818", padding: "60px", borderRadius: "22px", textAlign: "center" }}>
-              <h2>No videos uploaded 😕</h2>
-              <p style={{ color: "#aaa" }}>This channel has not uploaded any videos yet.</p>
+            <div style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(255,255,255,0.12)", padding: "50px", borderRadius: "20px", textAlign: "center" }}>
+              <h3 style={{ color: "#fff", margin: "0 0 8px 0" }}>No Videos Uploaded 😕</h3>
+              <p style={{ color: "#80808e", margin: 0 }}>This channel has not uploaded any videos yet.</p>
             </div>
           ) : (
             <div style={{ 
               display: "grid", 
-              gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))", 
-              gap: "26px" 
+              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", 
+              gap: "24px" 
             }}>
               {videos.map((video) => (
                 <Link key={video._id} to={`/video/${video._id}`} style={{ textDecoration: "none", color: "#fff" }}>
-                  <div style={{ background: "#181818", borderRadius: "18px", overflow: "hidden", cursor: "pointer", transition: "0.25s" }}
+                  <div style={{ background: "#161620", borderRadius: "16px", overflow: "hidden", cursor: "pointer", transition: "all 0.25s ease", border: "1px solid rgba(255,255,255,0.06)" }}
                        onMouseEnter={(e) => e.currentTarget.style.transform = "translateY(-6px)"}
                        onMouseLeave={(e) => e.currentTarget.style.transform = "translateY(0)"}>
-                    <img src={video.thumbnail || "https://via.placeholder.com/500x280"} alt="thumbnail" style={{ width: "100%", height: "220px", objectFit: "cover" }} />
+                    {(() => {
+                      const rawThumb = video.thumbnail?.trim() || video.videoUrl?.trim() || "";
+                      const thumbUrl = getMediaUrl(rawThumb);
+                      return isVideoUrl(rawThumb) ? (
+                        <video
+                          src={thumbUrl}
+                          muted
+                          preload="metadata"
+                          playsInline
+                          style={{ width: "100%", height: "190px", objectFit: "cover", background: "#111" }}
+                        />
+                      ) : (
+                        <img
+                          src={thumbUrl || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800"}
+                          alt={video.title}
+                          onError={(e) => {
+                            e.target.src = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800";
+                          }}
+                          style={{ width: "100%", height: "190px", objectFit: "cover" }}
+                        />
+                      );
+                    })()}
                     <div style={{ padding: "16px" }}>
-                      <h3 style={{ margin: "0 0 8px" }}>{video.title}</h3>
-                      <p style={{ color: "#aaa", margin: "0 0 5px" }}>👁️ {video.views} views</p>
-                      <p style={{ color: "#777", fontSize: "14px", margin: 0 }}>
+                      <h3 style={{ margin: "0 0 8px", fontSize: "15px", fontWeight: "600", color: "#fff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{video.title}</h3>
+                      <p style={{ color: "#80808e", fontSize: "13px", margin: "0 0 4px" }}>👁️ {video.views} views</p>
+                      <p style={{ color: "#60606e", fontSize: "12px", margin: 0 }}>
                         {new Date(video.createdAt).toLocaleDateString()}
                       </p>
                     </div>

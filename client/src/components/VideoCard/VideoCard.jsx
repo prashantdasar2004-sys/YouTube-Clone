@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { FaEye } from "react-icons/fa";
-import { getMediaUrl } from "../../services/api";
+import { getMediaUrl, isVideoUrl } from "../../services/api";
 
 // Define fallbacks as constants to avoid repetition and make it easy to change globally
 const DEFAULT_THUMBNAIL = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1000";
@@ -8,7 +8,9 @@ const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
 function VideoCard({ video }) {
   // Basic data safety
-  const thumbnail = video?.thumbnail ? getMediaUrl(video.thumbnail.trim()) : DEFAULT_THUMBNAIL;
+  const rawThumb = video?.thumbnail?.trim() || video?.videoUrl?.trim() || "";
+  const thumbnail = rawThumb ? getMediaUrl(rawThumb) : DEFAULT_THUMBNAIL;
+  const isVideoPreview = isVideoUrl(rawThumb);
   const profilePic = video?.userId?.profilePic ? getMediaUrl(video.userId.profilePic) : DEFAULT_PROFILE;
 
 
@@ -44,20 +46,56 @@ function VideoCard({ video }) {
             position: "relative",
           }}
         >
-          <img
-            src={thumbnail}
-            alt={video.title}
-            onError={(e) => {
-              e.target.src = DEFAULT_THUMBNAIL;
-            }}
-            style={{
-              width: "100%",
-              height: "100%",
-              // Changed to 'cover' so the image fills the box without black bars
-              objectFit: "cover", 
-              background: "#111",
-            }}
-          />
+          {isVideoPreview ? (
+            <video
+              src={thumbnail}
+              muted
+              preload="metadata"
+              playsInline
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                background: "#111",
+              }}
+            />
+          ) : (
+            <img
+              src={thumbnail}
+              alt={video.title}
+              onError={(e) => {
+                e.target.src = DEFAULT_THUMBNAIL;
+              }}
+              style={{
+                width: "100%",
+                height: "100%",
+                // Changed to 'cover' so the image fills the box without black bars
+                objectFit: "cover",
+                background: "#111",
+              }}
+            />
+          )}
+
+          {video.type === "short" && (
+            <span style={{
+              position: "absolute", top: "10px", left: "10px",
+              background: "#ff0000", color: "#fff",
+              fontSize: "11px", fontWeight: "700", padding: "3px 8px", borderRadius: "6px",
+              letterSpacing: "0.5px"
+            }}>
+              SHORT
+            </span>
+          )}
+
+          {video.category && video.category !== "All" && (
+            <span style={{
+              position: "absolute", top: "10px", right: "10px",
+              background: "rgba(0,0,0,0.75)", color: "#fff",
+              fontSize: "11px", fontWeight: "600", padding: "3px 8px", borderRadius: "6px"
+            }}>
+              {video.category}
+            </span>
+          )}
           
           {/* Optional: Duration Badge (If you have duration in your API) */}
           {video.duration && (

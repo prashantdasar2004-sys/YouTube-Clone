@@ -19,8 +19,15 @@ const {
   subscribeChannel,
   getChannel,
   getSubscriptionsFeed,
+  searchChannels,
 } = require(
   "./user.controller"
+);
+
+// Search Channels
+router.get(
+  "/search",
+  searchChannels
 );
 
 // Subscribe / Unsubscribe

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -23,10 +23,20 @@ import {
   getRelatedVideos,
   toggleWatchLater,
   getMediaUrl,
+  isVideoUrl,
 } from "../../services/api";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 const DEFAULT_THUMBNAIL = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1000";
+
+const getCurrentUser = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch {
+    return null;
+  }
+};
 
 function VideoDetails() {
   const { id } = useParams();
@@ -44,93 +54,144 @@ function VideoDetails() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "null");
-
   useEffect(() => {
     if (!id) return;
     window.scrollTo(0, 0);
+    let isMounted = true;
+
+    async function fetchVideoData() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const [videoRes, commentsRes, relatedRes] = await Promise.all([
+          getVideo(id),
+          getComments(id).catch(() => ({ data: [] })),
+          getRelatedVideos(id).catch(() => ({ data: [] })),
+        ]);
+
+        if (!isMounted) return;
+
+        const videoData = videoRes.data;
+        setVideo(videoData);
+        setLikesCount(videoData?.likes?.length || 0);
+
+        const currentUser = getCurrentUser();
+        const currentUserId = currentUser?._id || currentUser?.id;
+
+        if (currentUserId && videoData) {
+          const likesArr = Array.isArray(videoData.likes) ? videoData.likes : [];
+          setIsLiked(
+            likesArr.some(
+              (item) => String(typeof item === "object" ? item._id || item.id : item) === String(currentUserId)
+            )
+          );
+
+          const watchLaterArr = Array.isArray(videoData.watchLater) ? videoData.watchLater : [];
+          setIsSaved(
+            watchLaterArr.some(
+              (item) => String(typeof item === "object" ? item._id || item.id : item) === String(currentUserId)
+            )
+          );
+
+          const subscribersArr = Array.isArray(videoData.userId?.subscribers)
+            ? videoData.userId.subscribers
+            : [];
+          setIsSubscribed(
+            subscribersArr.some(
+              (item) => String(typeof item === "object" ? item._id || item.id : item) === String(currentUserId)
+            )
+          );
+        }
+
+        const commentsData = Array.isArray(commentsRes.data)
+          ? commentsRes.data
+          : commentsRes.data?.comments || [];
+        setComments(commentsData);
+
+        const relatedData = Array.isArray(relatedRes.data)
+          ? relatedRes.data
+          : relatedRes.data?.videos || [];
+        setRelatedVideos(relatedData);
+
+        // Silently record to watch history
+        addToHistory(id).catch(() => {});
+      } catch (err) {
+        if (!isMounted) return;
+        console.error("Fetch Video Error:", err);
+        setError("Failed to load video details.");
+        toast.error("Video not found or server error");
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
     fetchVideoData();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
-  const fetchVideoData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const [videoRes, commentsRes, relatedRes] = await Promise.all([
-        getVideo(id),
-        getComments(id).catch(() => ({ data: [] })),
-        getRelatedVideos(id).catch(() => ({ data: [] })),
-      ]);
-
-      const videoData = videoRes.data;
-      setVideo(videoData);
-      setLikesCount(videoData.likes?.length || 0);
-
-      if (currentUser) {
-        setIsLiked(videoData.likes?.includes(currentUser._id || currentUser.id));
-        setIsSaved(videoData.watchLater?.includes(currentUser._id || currentUser.id));
-        setIsSubscribed(videoData.userId?.subscribers?.includes(currentUser._id || currentUser.id));
-      }
-
-      const commentsData = Array.isArray(commentsRes.data)
-        ? commentsRes.data
-        : commentsRes.data?.comments || [];
-      setComments(commentsData);
-
-      const relatedData = Array.isArray(relatedRes.data)
-        ? relatedRes.data
-        : relatedRes.data?.videos || [];
-      setRelatedVideos(relatedData);
-
-      // Silently record to watch history
-      addToHistory(id).catch(() => {});
-    } catch (err) {
-      console.error("Fetch Video Error:", err);
-      setError("Failed to load video details.");
-      toast.error("Video not found or server error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleLike = async () => {
+    const currentUser = getCurrentUser();
     if (!currentUser) return toast.error("Please login to like videos");
     try {
       const res = await likeVideo(id);
       const updatedLikes = res.data?.likes || [];
       setLikesCount(updatedLikes.length);
-      setIsLiked(!isLiked);
+      if (typeof res.data?.liked === "boolean") {
+        setIsLiked(res.data.liked);
+      } else {
+        setIsLiked((prev) => !prev);
+      }
     } catch (err) {
+      console.error("Like error:", err);
       toast.error("Action failed");
     }
   };
 
   const handleSubscribe = async () => {
+    const currentUser = getCurrentUser();
     if (!currentUser) return toast.error("Please login to subscribe");
-    if (!video?.userId?._id) return;
+    const targetUserId =
+      typeof video?.userId === "object"
+        ? video?.userId?._id || video?.userId?.id
+        : video?.userId;
+    if (!targetUserId) return;
     try {
-      await subscribeChannel(video.userId._id);
-      setIsSubscribed(!isSubscribed);
-      toast.success(isSubscribed ? "Unsubscribed" : "Subscribed!");
+      const res = await subscribeChannel(targetUserId);
+      const isSub = res.data?.subscribed;
+      setIsSubscribed(Boolean(isSub));
+      if (res.data?.user) {
+        localStorage.setItem("user", JSON.stringify(res.data.user));
+      }
+      toast.success(isSub ? "Subscribed!" : "Unsubscribed");
     } catch (err) {
+      console.error("Subscribe action failed:", err);
       toast.error("Subscribe action failed");
     }
   };
 
   const handleWatchLater = async () => {
+    const currentUser = getCurrentUser();
     if (!currentUser) return toast.error("Please login to save videos");
     try {
       await toggleWatchLater(id);
-      setIsSaved(!isSaved);
-      toast.success(isSaved ? "Removed from Watch Later" : "Saved to Watch Later");
+      setIsSaved((prev) => {
+        const nextState = !prev;
+        toast.success(nextState ? "Saved to Watch Later" : "Removed from Watch Later");
+        return nextState;
+      });
     } catch (err) {
+      console.error("Save action error:", err);
       toast.error("Save action failed");
     }
   };
 
   const handleComment = async (e) => {
     e.preventDefault();
+    const currentUser = getCurrentUser();
     if (!currentUser) return toast.error("Please login to comment");
     if (!commentText.trim()) return;
 
@@ -141,7 +202,7 @@ function VideoDetails() {
       setCommentText("");
       toast.success("Comment posted!");
     } catch (err) {
-
+      console.error("Comment error:", err);
       toast.error("Failed to post comment");
     }
   };
@@ -153,6 +214,7 @@ function VideoDetails() {
       toast.success("Video deleted");
       navigate("/");
     } catch (err) {
+      console.error("Delete error:", err);
       toast.error("Delete failed");
     }
   };
@@ -196,7 +258,15 @@ function VideoDetails() {
     );
   }
 
-  const isOwner = currentUser && (currentUser._id === video.userId?._id || currentUser.id === video.userId?._id);
+  const currentUser = getCurrentUser();
+  const currentUserId = currentUser?._id || currentUser?.id;
+  const videoOwnerId =
+    typeof video.userId === "object"
+      ? video.userId?._id || video.userId?.id
+      : video.userId;
+  const isOwner = Boolean(
+    currentUserId && videoOwnerId && String(currentUserId) === String(videoOwnerId)
+  );
 
   return (
     <>
@@ -215,7 +285,7 @@ function VideoDetails() {
                   autoPlay
                   playsInline
                   src={getMediaUrl(video.videoUrl)}
-                  poster={getMediaUrl(video.thumbnail)}
+                  poster={!isVideoUrl(video.thumbnail) && video.thumbnail ? getMediaUrl(video.thumbnail) : undefined}
                   className="video-element"
                 />
               </div>
@@ -227,7 +297,7 @@ function VideoDetails() {
               <div className="channel-action-row">
                 {/* Channel Info */}
                 <div className="channel-info">
-                  <Link to={`/channel/${video.userId?._id}`} className="channel-link">
+                  <Link to={`/channel/${videoOwnerId}`} className="channel-link">
                     <img
                       src={video.userId?.profilePic ? getMediaUrl(video.userId.profilePic) : DEFAULT_PROFILE}
                       alt="channel"
@@ -304,8 +374,8 @@ function VideoDetails() {
                   {comments.length === 0 ? (
                     <p className="no-comments">No comments yet. Be the first to comment!</p>
                   ) : (
-                    comments.map((comment) => (
-                      <div key={comment._id} className="comment-item">
+                    comments.map((comment, index) => (
+                      <div key={comment._id || comment.id || index} className="comment-item">
                         <img
                           src={comment.userId?.profilePic ? getMediaUrl(comment.userId.profilePic) : DEFAULT_PROFILE}
                           alt="user"
@@ -314,8 +384,8 @@ function VideoDetails() {
                         />
                         <div>
                           <div className="comment-header">
-                            <span className="comment-author">@{comment.userId?.username || "user"}</span>
-                            <span className="comment-time">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                            <span className="comment-author">@{comment.userId?.username || comment.userId?.fullName || "user"}</span>
+                            <span className="comment-time">{comment.createdAt ? new Date(comment.createdAt).toLocaleDateString() : ""}</span>
                           </div>
                           <p className="comment-body">{comment.text}</p>
                         </div>
@@ -333,17 +403,35 @@ function VideoDetails() {
                 {relatedVideos.length === 0 ? (
                   <p className="no-related">No related videos found.</p>
                 ) : (
-                  relatedVideos.map((rel) => (
-                    <Link key={rel._id} to={`/video/${rel._id}`} className="related-card">
-                      <img
-                        src={rel.thumbnail ? getMediaUrl(rel.thumbnail) : DEFAULT_THUMBNAIL}
-                        alt={rel.title}
-                        onError={(e) => { e.target.src = DEFAULT_THUMBNAIL; }}
-                        className="related-thumb"
-                      />
+                  relatedVideos.map((rel, index) => (
+                    <Link key={rel._id || rel.id || index} to={`/video/${rel._id || rel.id}`} className="related-card">
+                      {isVideoUrl(rel.thumbnail || rel.videoUrl) && !rel.thumbnail ? (
+                        <video
+                          src={getMediaUrl(rel.videoUrl)}
+                          muted
+                          preload="metadata"
+                          playsInline
+                          className="related-thumb"
+                        />
+                      ) : isVideoUrl(rel.thumbnail) ? (
+                        <video
+                          src={getMediaUrl(rel.thumbnail)}
+                          muted
+                          preload="metadata"
+                          playsInline
+                          className="related-thumb"
+                        />
+                      ) : (
+                        <img
+                          src={rel.thumbnail ? getMediaUrl(rel.thumbnail) : DEFAULT_THUMBNAIL}
+                          alt={rel.title}
+                          onError={(e) => { e.target.src = DEFAULT_THUMBNAIL; }}
+                          className="related-thumb"
+                        />
+                      )}
                       <div className="related-info">
                         <h4 className="related-title">{rel.title}</h4>
-                        <p className="related-channel">{rel.userId?.username || "Channel"}</p>
+                        <p className="related-channel">{rel.userId?.username || rel.userId?.fullName || "Channel"}</p>
                         <p className="related-views">{rel.views || 0} views</p>
                       </div>
                     </Link>

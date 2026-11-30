@@ -1,4 +1,5 @@
 const Video = require("./video.model");
+const User = require("../user/user.model");
 const cloudinary = require("cloudinary").v2; 
 const fs = require("fs");
 
@@ -8,6 +9,40 @@ cloudinary.config({
   api_key: process.env.CLOUDINARY_KEY,
   api_secret: process.env.CLOUDINARY_SECRET,
 });
+
+// Cache Cloudinary reachability/auth status so large uploads don't hang on invalid credentials
+let cloudinaryStatus = { checkedAt: 0, available: false };
+const CLOUDINARY_CHECK_TTL_MS = 5 * 60 * 1000;
+
+const isCloudinaryAvailable = async () => {
+  const configured =
+    process.env.CLOUDINARY_NAME &&
+    process.env.CLOUDINARY_KEY &&
+    process.env.CLOUDINARY_SECRET &&
+    process.env.CLOUDINARY_NAME !== "your_cloudinary_cloud_name";
+
+  if (!configured) return false;
+
+  const now = Date.now();
+  if (now - cloudinaryStatus.checkedAt < CLOUDINARY_CHECK_TTL_MS) {
+    return cloudinaryStatus.available;
+  }
+
+  try {
+    await Promise.race([
+      cloudinary.api.ping(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Cloudinary check timed out")), 3000)
+      ),
+    ]);
+    cloudinaryStatus = { checkedAt: now, available: true };
+    return true;
+  } catch (err) {
+    console.warn("Cloudinary unavailable, using local /uploads storage:", err.message || err.error?.message);
+    cloudinaryStatus = { checkedAt: now, available: false };
+    return false;
+  }
+};
 
 // ==========================================
 // UPLOAD VIDEO (Optimized for 1GB+)
@@ -26,13 +61,9 @@ const uploadVideo = async (req, res) => {
     let videoUrl = "";
     let thumbnailUrl = "";
 
-    const hasCloudinary =
-      process.env.CLOUDINARY_NAME &&
-      process.env.CLOUDINARY_KEY &&
-      process.env.CLOUDINARY_SECRET &&
-      process.env.CLOUDINARY_NAME !== "your_cloudinary_cloud_name";
+    const useCloudinary = await isCloudinaryAvailable();
 
-    if (hasCloudinary) {
+    if (useCloudinary) {
       try {
         const videoUploadPromise = new Promise((resolve, reject) => {
           const uploadStream = cloudinary.uploader.upload_stream(
@@ -48,6 +79,7 @@ const uploadVideo = async (req, res) => {
           );
 
           const fileStream = fs.createReadStream(videoFile.path);
+          fileStream.on("error", reject);
           fileStream.pipe(uploadStream);
         });
 
@@ -67,6 +99,7 @@ const uploadVideo = async (req, res) => {
         if (thumbnailFile && fs.existsSync(thumbnailFile.path)) fs.unlinkSync(thumbnailFile.path);
       } catch (cloudErr) {
         console.warn("Cloudinary upload failed, using local static storage fallback:", cloudErr.message);
+        cloudinaryStatus = { checkedAt: Date.now(), available: false };
         videoUrl = `/uploads/${videoFile.filename}`;
         thumbnailUrl = thumbnailFile ? `/uploads/${thumbnailFile.filename}` : videoUrl;
       }
@@ -100,13 +133,15 @@ const getAllVideos = async (req, res) => {
     const { type, category } = req.query;
     let filter = {};
 
-    if (type) {
+    if (type && type !== "all") {
       filter.type = type;
-    } else {
-      filter.type = "video"; // Exclude shorts from videos section
+    } else if (!type) {
+      filter.type = "video"; // Default to regular videos when type is omitted
     }
 
-    if (category && category !== "All") filter.category = category;
+    if (category && category !== "All") {
+      filter.category = { $regex: new RegExp(`^${category.trim()}$`, "i") };
+    }
 
     const videos = await Video.find(filter)
       .populate("userId", "fullName username email profilePic subscribers")
@@ -245,13 +280,31 @@ const deleteVideo = async (req, res) => {
 // ==========================================
 const searchVideos = async (req, res) => {
   try {
-    const query = req.query.q;
+    const rawQuery = (req.query.q || "").trim();
+    const cleanHandle = rawQuery.replace(/^@+/, "");
+    const escaped = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escapedHandle = cleanHandle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const matchingUsers = escapedHandle
+      ? await User.find({
+          $or: [
+            { username: { $regex: escapedHandle, $options: "i" } },
+            { fullName: { $regex: escapedHandle, $options: "i" } },
+          ],
+        }).select("_id")
+      : [];
+
+    const userIds = matchingUsers.map((u) => u._id);
+
     const videos = await Video.find({
-      title: { $regex: query, $options: "i" },
-      type: "video",
+      $or: [
+        { title: { $regex: escaped, $options: "i" } },
+        { category: { $regex: escaped, $options: "i" } },
+        ...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
+      ],
     })
-    .populate("userId", "username profilePic")
-    .sort({ createdAt: -1 });
+      .populate("userId", "fullName username profilePic")
+      .sort({ createdAt: -1 });
 
     res.status(200).json(videos);
   } catch (error) {

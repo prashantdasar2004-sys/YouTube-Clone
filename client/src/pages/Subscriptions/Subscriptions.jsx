@@ -324,19 +324,30 @@ function Subscriptions() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchSubscriptions();
-  }, []);
+    let isMounted = true;
 
-  const fetchSubscriptions = async () => {
-    try {
-      const res = await API.get("/user/subscriptions");
-      setVideos(res.data);
-    } catch (error) {
-      console.error("Error fetching subscriptions:", error);
-    } finally {
-      setLoading(false);
+    async function fetchSubscriptions() {
+      try {
+        setLoading(true);
+        const res = await API.get("/user/subscriptions");
+        if (isMounted) {
+          setVideos(res.data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching subscriptions:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     }
-  };
+
+    fetchSubscriptions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <>

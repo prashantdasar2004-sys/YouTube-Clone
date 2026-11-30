@@ -205,26 +205,35 @@ function Trending() {
   const [loading, setLoading] = useState(true); // Added loading state
 
   useEffect(() => {
-    fetchTrending();
-  }, []);
+    let isMounted = true;
 
-  const fetchTrending = async () => {
-    try {
-      setLoading(true);
-      const res = await getVideos();
+    async function fetchTrending() {
+      try {
+        setLoading(true);
+        const res = await getVideos();
 
-      // Filter out shorts and sort by views (Descending)
-      const sorted = res.data
-        .filter((video) => video.type !== "short")
-        .sort((a, b) => b.views - a.views);
+        if (isMounted) {
+          const sorted = (res.data || [])
+            .filter((video) => video.type !== "short")
+            .sort((a, b) => (b.views || 0) - (a.views || 0));
 
-      setVideos(sorted);
-    } catch (error) {
-      console.error("Error fetching trending videos:", error);
-    } finally {
-      setLoading(false);
+          setVideos(sorted);
+        }
+      } catch (error) {
+        console.error("Error fetching trending videos:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     }
-  };
+
+    fetchTrending();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <>

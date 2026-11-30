@@ -1,19 +1,29 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaYoutube, FaSearch, FaBell, FaPlus } from "react-icons/fa";
+import { getMediaUrl } from "../../services/api";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+const getCurrentUser = () => {
+  try {
+    const userStr = localStorage.getItem("user");
+    return userStr ? JSON.parse(userStr) : null;
+  } catch {
+    return null;
+  }
+};
 
 function Navbar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
 
   const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const user = getCurrentUser();
 
   const handleSearch = () => {
     if (!search.trim()) return;
-    navigate(`/search/${search}`);
+    navigate(`/search/${encodeURIComponent(search.trim())}`);
   };
 
   const logout = () => {
@@ -58,7 +68,7 @@ function Navbar() {
 
             <Link to="/profile" className="profile-link">
               <img
-                src={user?.profilePic || DEFAULT_PROFILE}
+                src={getMediaUrl(user?.profilePic) || DEFAULT_PROFILE}
                 alt="profile"
                 onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
                 className="profile-img"
@@ -180,15 +190,20 @@ function Navbar() {
           font-size: 13px;
         }
         .logout-btn {
-          border: none;
-          background: #ff0000;
-          color: #fff;
-          padding: 7px 14px;
+          border: 1px solid rgba(255, 77, 77, 0.35);
+          background: rgba(255, 77, 77, 0.12);
+          color: #ff4d4d;
+          padding: 7px 16px;
           border-radius: 999px;
           cursor: pointer;
           font-size: 13px;
-          font-weight: bold;
+          font-weight: 600;
           white-space: nowrap;
+          transition: all 0.2s ease;
+        }
+        .logout-btn:hover {
+          background: rgba(255, 77, 77, 0.25);
+          border-color: rgba(255, 77, 77, 0.6);
         }
         .guest-links {
           display: flex;

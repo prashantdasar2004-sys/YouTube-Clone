@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
@@ -6,23 +6,33 @@ import { getWatchLater } from "../../services/api";
 
 function WatchLater() {
   const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true); // Added loading state to prevent flickering
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchVideos();
-  }, []);
+    let isMounted = true;
 
-  const fetchVideos = async () => {
-    try {
-      setLoading(true);
-      const res = await getWatchLater();
-      setVideos(res.data);
-    } catch (error) {
-      console.error("Error fetching watch later videos:", error);
-    } finally {
-      setLoading(false);
+    async function fetchVideos() {
+      try {
+        setLoading(true);
+        const res = await getWatchLater();
+        if (isMounted) {
+          setVideos(res.data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching watch later videos:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     }
-  };
+
+    fetchVideos();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <>
