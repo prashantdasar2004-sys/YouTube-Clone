@@ -367,9 +367,9 @@ const Login = () => {
             {devOtpHint && (
               <div className="bg-amber-50 text-amber-800 p-3 rounded-xl mb-4 text-center border border-amber-300 text-sm">
                 {loginMethod === "mobile"
-                  ? "Twilio SMS is not configured."
+                  ? "Free Demo Mode (No SMS gateway configured)."
                   : "SMTP is not configured."}{" "}
-                Dev OTP: <strong className="font-mono text-base">{devOtpHint}</strong>
+                OTP: <strong className="font-mono text-base">{devOtpHint}</strong>
               </div>
             )}
 

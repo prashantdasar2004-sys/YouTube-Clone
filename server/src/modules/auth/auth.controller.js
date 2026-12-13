@@ -3,7 +3,12 @@ const crypto = require("crypto");
 const User = require("../user/user.model");
 const OTP = require("./auth.model");
 const transporter = require("../../config/mailer");
-const { isTwilioConfigured, sendSmsOtp } = require("../../config/twilio");
+const {
+  isTwilioConfigured,
+  isTwilioVerifyConfigured,
+  sendSmsOtp,
+  checkSmsVerifyOtp,
+} = require("../../config/twilio");
 
 // Generate JWT
 const generateToken = (id) => {
@@ -89,8 +94,12 @@ const sendOtp = async (req, res) => {
       }
     }
 
+    const usingTwilioVerify = isPhoneChannel && isTwilioVerifyConfigured();
+
     // 6-digit numeric OTP (matches numeric-only OTP inputs on the client)
-    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otp = usingTwilioVerify
+      ? "TWILIO_VERIFY"
+      : crypto.randomInt(100000, 1000000).toString();
 
     await OTP.deleteMany({ ...channelFilter, type });
 
@@ -105,8 +114,14 @@ const sendOtp = async (req, res) => {
     let otpSent = false;
     if (isPhoneChannel) {
       if (isTwilioConfigured()) {
-        await sendSmsOtp(normalizedPhone, otp);
-        otpSent = true;
+        try {
+          await sendSmsOtp(normalizedPhone, otp);
+          otpSent = true;
+        } catch (smsErr) {
+          console.warn(
+            `Twilio SMS unavailable (${smsErr.message}), using demo OTP for ${normalizedPhone}: ${otp}`
+          );
+        }
       } else {
         console.log(`[DEV MOBILE OTP] Verification code for ${normalizedPhone}: ${otp}`);
       }
@@ -123,7 +138,7 @@ const sendOtp = async (req, res) => {
     }
 
     const fallbackMessage = isPhoneChannel
-      ? "OTP generated (Twilio SMS not configured — check server logs or toast)"
+      ? "Demo Mobile OTP generated (no SMS gateway configured)"
       : "OTP generated (SMTP not configured — check server console or toast)";
 
     res.status(200).json({
@@ -133,7 +148,9 @@ const sendOtp = async (req, res) => {
           ? "OTP sent to your mobile number"
           : "OTP sent to your email"
         : fallbackMessage,
-      ...(otpSent || process.env.NODE_ENV === "production" ? {} : { devOtp: otp }),
+      ...(otpSent || (process.env.NODE_ENV === "production" && !isPhoneChannel)
+        ? {}
+        : { devOtp: otp }),
     });
   } catch (error) {
     console.error("Send OTP Error:", error);
@@ -158,23 +175,43 @@ const verifyOtp = async (req, res) => {
       });
     }
 
-    const channelFilter =
-      normalizedPhone && !normalizedEmail
-        ? { phone: normalizedPhone }
-        : { email: normalizedEmail };
+    const isPhoneChannel = Boolean(normalizedPhone && !normalizedEmail);
+    const channelFilter = isPhoneChannel
+      ? { phone: normalizedPhone }
+      : { email: normalizedEmail };
 
-    const otpRecord = await OTP.findOne({
-      ...channelFilter,
-      otp: otp.trim(),
-      type,
-    });
+    let otpRecord;
+    if (isPhoneChannel && isTwilioVerifyConfigured()) {
+      otpRecord = await OTP.findOne({
+        ...channelFilter,
+        type,
+      });
 
-    if (!otpRecord) {
-      return res.status(400).json({ success: false, message: "Invalid OTP" });
-    }
+      if (!otpRecord || new Date() > otpRecord.expiresAt) {
+        return res.status(400).json({
+          success: false,
+          message: otpRecord ? "OTP has expired" : "Invalid OTP",
+        });
+      }
 
-    if (new Date() > otpRecord.expiresAt) {
-      return res.status(400).json({ success: false, message: "OTP has expired" });
+      const approved = await checkSmsVerifyOtp(normalizedPhone, otp.trim());
+      if (!approved) {
+        return res.status(400).json({ success: false, message: "Invalid OTP" });
+      }
+    } else {
+      otpRecord = await OTP.findOne({
+        ...channelFilter,
+        otp: otp.trim(),
+        type,
+      });
+
+      if (!otpRecord) {
+        return res.status(400).json({ success: false, message: "Invalid OTP" });
+      }
+
+      if (new Date() > otpRecord.expiresAt) {
+        return res.status(400).json({ success: false, message: "OTP has expired" });
+      }
     }
 
     otpRecord.isVerified = true;
@@ -252,10 +289,17 @@ const signup = async (req, res) => {
       return res.status(400).json({ success: false, message: "User already exists" });
     }
 
-    // Require verified OTP record for signup
-    const otpQuery = otp
-      ? { ...channelFilter, otp: otp.trim(), type: "signup" }
-      : { ...channelFilter, type: "signup", isVerified: true };
+    // Require verified OTP record for signup (or matching OTP code for non-Verify flows)
+    const otpQuery =
+      isPhoneSignup && isTwilioVerifyConfigured()
+        ? { ...channelFilter, type: "signup", isVerified: true }
+        : otp
+          ? {
+              ...channelFilter,
+              type: "signup",
+              $or: [{ isVerified: true }, { otp: otp.trim() }],
+            }
+          : { ...channelFilter, type: "signup", isVerified: true };
 
     const otpRecord = await OTP.findOne(otpQuery);
     if (!otpRecord || new Date() > otpRecord.expiresAt) {
