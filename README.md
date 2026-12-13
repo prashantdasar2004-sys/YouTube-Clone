@@ -1,14 +1,23 @@
 # YouTube Clone (MERN Stack)
 
-A full-stack YouTube Clone built with **React**, **Vite**, **Tailwind CSS**, **Node.js**, **Express**, and **MongoDB**. It supports video and Shorts streaming, uploads with live progress tracking, 6-digit Email OTP verification, Google OAuth, channel search, subscriptions, comments, watch history, watch later, liked videos, and a unified Library page.
+A full-stack YouTube Clone built with **React**, **Vite**, **Tailwind CSS**, **Node.js**, **Express**, and **MongoDB**. It supports video and Shorts streaming, uploads with live progress tracking, 6-digit Email & Mobile OTP verification, Google & GitHub OAuth, channel search, subscriptions, comments, watch history, watch later, liked videos, and a unified Library page.
+
+---
+
+## Live Links
+
+- **Live App (Frontend on Vercel):** https://youtube-clone-theta-plum-59.vercel.app
+- **Backend API (Render):** https://youtube-clone-gcwg.onrender.com
+
+> *Note: The backend runs on Render's free tier, so the first request after inactivity may take 30–50 seconds to wake up.*
 
 ---
 
 ## Features
 
 - **Authentication & OTP Verification**
-  - Sign up and log in with Email & Password or **Email OTP** (6-digit numeric OTP stored in MongoDB with a 5-minute TTL).
-  - Google OAuth integration via Firebase (`client/src/firebase.js`).
+  - Sign up and log in with Email/Mobile & Password, **Email OTP** (Brevo HTTPS API / SMTP), or **Mobile OTP** (Twilio SMS with demo fallback) using 6-digit numeric OTPs stored in MongoDB with a 5-minute TTL.
+  - **Google & GitHub OAuth** integration via Firebase (`client/src/firebase.js`).
   - Protected frontend routes (`ProtectedRoute`) and JWT-authenticated API endpoints.
 - **Video & Shorts Streaming**
   - Home feed with category filtering (`All`, `Music`, `Gaming`, `News`, `Movies`, `Coding`, `React`, `JavaScript`, `Technology`, `Sports`).
