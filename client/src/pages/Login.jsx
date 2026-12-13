@@ -191,46 +191,37 @@ const Login = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleOAuthLogin = async (providerName) => {
+    const label = providerName === "github" ? "GitHub" : "Google";
     try {
       setLoading(true);
-      const { auth, googleProvider, isFirebaseInitialized } = await import("../firebase");
-      let email, fullName, profilePic;
-
-      if (isFirebaseInitialized()) {
-        const { signInWithPopup } = await import("firebase/auth");
-        const result = await signInWithPopup(auth, googleProvider);
-        email = result.user.email;
-        fullName = result.user.displayName;
-        profilePic = result.user.photoURL;
-      } else {
-        const userEmail = prompt("Firebase config missing. Enter your Google email to log in:", "user@gmail.com");
-        if (!userEmail) {
-          setLoading(false);
-          return;
-        }
-        email = userEmail;
-        fullName = userEmail.split("@")[0] || "Google User";
-        profilePic = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-      }
-
-      const res = await oauthLoginUser({ email, fullName, profilePic });
+      const { signInWithOAuthProvider } = await import("../firebase");
+      const profile = await signInWithOAuthProvider(providerName);
+      const res = await oauthLoginUser(profile);
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
-      toast.success("Google login successful!");
+      toast.success(`${label} login successful!`);
       navigate("/");
     } catch (error) {
-      console.error("Google OAuth error:", error);
-      toast.error(error.response?.data?.message || error.message || "Google login failed");
+      console.error(`${label} OAuth error:`, error);
+      if (error?.code === "auth/popup-closed-by-user") {
+        toast.error(`${label} sign-in was cancelled`);
+      } else if (error?.code === "auth/account-exists-with-different-credential") {
+        toast.error(
+          "An account already exists with this email. Try logging in with Google, Email OTP, or Password."
+        );
+      } else {
+        toast.error(error.response?.data?.message || error.message || `${label} login failed`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGithubLogin = () => {
-    toast.error("GitHub login requires OAuth configuration in client/.env");
-  };
+  const handleGoogleLogin = () => handleOAuthLogin("google");
+
+  const handleGithubLogin = () => handleOAuthLogin("github");
 
 
   return (

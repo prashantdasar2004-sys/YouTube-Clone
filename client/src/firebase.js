@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   GithubAuthProvider,
+  signInWithPopup,
   setPersistence,
   browserLocalPersistence,
 } from "firebase/auth";
@@ -103,6 +104,35 @@ export const isFirebaseInitialized = () => {
     googleProvider !== undefined &&
     githubProvider !== undefined
   );
+};
+
+/**
+ * Sign in via Firebase OAuth popup ("google" or "github") and return normalized profile data.
+ */
+export const signInWithOAuthProvider = async (providerName) => {
+  if (!isFirebaseInitialized()) {
+    throw new Error("Firebase OAuth is not configured.");
+  }
+
+  const provider = providerName === "github" ? githubProvider : googleProvider;
+  const result = await signInWithPopup(auth, provider);
+  const email = result.user.email || result.user.providerData?.[0]?.email;
+
+  if (!email) {
+    throw new Error(
+      `No email was returned from ${providerName === "github" ? "GitHub" : "Google"}. Check your account email visibility settings.`
+    );
+  }
+
+  return {
+    email,
+    fullName:
+      result.user.displayName ||
+      result.user.reloadUserInfo?.screenName ||
+      email.split("@")[0] ||
+      "User",
+    profilePic: result.user.photoURL || "",
+  };
 };
 
 export default app;
