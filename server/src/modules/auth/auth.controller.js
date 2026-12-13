@@ -10,7 +10,9 @@ const generateToken = (id) => {
 };
 
 const isMailerConfigured = () =>
-  Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+  Boolean(
+    process.env.BREVO_API_KEY || (process.env.EMAIL_USER && process.env.EMAIL_PASS)
+  );
 
 // ==================
 // SEND OTP
