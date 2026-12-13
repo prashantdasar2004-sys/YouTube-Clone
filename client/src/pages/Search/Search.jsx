@@ -283,11 +283,17 @@ function Search() {
   const decodedQuery = decodeURIComponent(query || "");
   const [videos, setVideos] = useState([]);
   const [channels, setChannels] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(decodedQuery));
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
 
   useEffect(() => {
     let isMounted = true;
+
+    if (!decodedQuery) {
+      return () => {
+        isMounted = false;
+      };
+    }
 
     async function fetchResults() {
       try {
@@ -309,11 +315,7 @@ function Search() {
       }
     }
 
-    if (decodedQuery) {
-      fetchResults();
-    } else {
-      setLoading(false);
-    }
+    fetchResults();
 
     return () => {
       isMounted = false;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import { getChannel, subscribeChannel, getMediaUrl, isVideoUrl } from "../../services/api";
@@ -15,6 +16,7 @@ const getCurrentUser = () => {
 
 function Channel() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [channel, setChannel] = useState(null);
   const [videos, setVideos] = useState([]);
   const [subscribed, setSubscribed] = useState(false);
@@ -48,23 +50,33 @@ function Channel() {
   }, [id]);
 
   const handleSubscribe = async () => {
+    if (!localStorage.getItem("token")) {
+      toast.error("Please login to subscribe");
+      navigate("/login");
+      return;
+    }
     try {
       const res = await subscribeChannel(id);
       const isSubscribed = res.data.subscribed;
-      
+
       setSubscribed(isSubscribed);
+      if (res.data?.user) {
+        localStorage.setItem("user", JSON.stringify(res.data.user));
+      }
 
       setChannel((prev) => {
         if (!prev) return prev;
         const currentSubscribers = prev.subscribers || [];
-        const newCount = isSubscribed 
+        const newCount = isSubscribed
           ? [...currentSubscribers, "temp_id"]
           : currentSubscribers.slice(0, -1);
-          
+
         return { ...prev, subscribers: newCount };
       });
+      toast.success(isSubscribed ? "Subscribed!" : "Unsubscribed");
     } catch (error) {
       console.error("Subscription error:", error);
+      toast.error(error.response?.data?.message || "Subscribe action failed");
     }
   };
 

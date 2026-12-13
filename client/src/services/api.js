@@ -15,6 +15,23 @@ API.interceptors.request.use((req) => {
   return req;
 });
 
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && localStorage.getItem("token")) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      if (
+        typeof window !== "undefined" &&
+        !["/login", "/signup"].includes(window.location.pathname)
+      ) {
+        window.location.href = "/login";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Helper to format media URLs (local static uploads vs cloud URLs)
 export const getMediaUrl = (url) => {
   if (!url) return "";
@@ -92,6 +109,12 @@ export const getComments =
   (videoId) =>
     API.get(
       `/comment/${videoId}`
+    );
+
+export const deleteComment =
+  (commentId) =>
+    API.delete(
+      `/comment/${commentId}`
     );
 
 export const searchVideos =

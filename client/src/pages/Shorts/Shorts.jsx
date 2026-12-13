@@ -88,7 +88,13 @@ const ShortVideo = ({
     lastTap.current = now;
   };
 
-  const isChannelSubscribed = subscribed[video.userId?._id];
+  const currentUser = getCurrentUser();
+  const currentUserId = currentUser?._id || currentUser?.id;
+  const shortOwnerId = video.userId?._id || video.userId?.id || video.userId;
+  const isOwnShort = Boolean(
+    currentUserId && shortOwnerId && String(currentUserId) === String(shortOwnerId)
+  );
+  const isChannelSubscribed = subscribed[shortOwnerId];
 
   return (
     <div className="short-slide">
@@ -141,25 +147,27 @@ const ShortVideo = ({
               <span className="short-username">
                 @{video.userId?.username || "user"}
               </span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSubscribe(video.userId?._id);
-                }}
-                className={`short-sub-btn ${
-                  isChannelSubscribed ? "subscribed" : ""
-                }`}
-              >
-                {isChannelSubscribed ? (
-                  <>
-                    <FaCheckCircle size={12} /> Subscribed
-                  </>
-                ) : (
-                  <>
-                    <FaUserPlus size={12} /> Subscribe
-                  </>
-                )}
-              </button>
+              {!isOwnShort && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSubscribe(shortOwnerId);
+                  }}
+                  className={`short-sub-btn ${
+                    isChannelSubscribed ? "subscribed" : ""
+                  }`}
+                >
+                  {isChannelSubscribed ? (
+                    <>
+                      <FaCheckCircle size={12} /> Subscribed
+                    </>
+                  ) : (
+                    <>
+                      <FaUserPlus size={12} /> Subscribe
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
 
@@ -265,6 +273,9 @@ function Shorts() {
   }, []);
 
   const handleLike = async (videoId) => {
+    if (!localStorage.getItem("token")) {
+      return toast.error("Please login to like shorts");
+    }
     try {
       const res = await API.put(`/video/like/${videoId}`);
       setVideos((prev) =>
@@ -274,10 +285,14 @@ function Shorts() {
       );
     } catch (error) {
       console.error("Like Error:", error);
+      toast.error(error.response?.data?.message || "Failed to like short");
     }
   };
 
   const handleSubscribe = async (channelId) => {
+    if (!localStorage.getItem("token")) {
+      return toast.error("Please login to subscribe");
+    }
     if (!channelId) return;
     try {
       const res = await subscribeChannel(channelId);
@@ -289,7 +304,7 @@ function Shorts() {
       toast.success(isSub ? "Subscribed!" : "Unsubscribed");
     } catch (error) {
       console.error("Subscribe Error:", error);
-      toast.error("Subscribe action failed");
+      toast.error(error.response?.data?.message || "Subscribe action failed");
     }
   };
 
@@ -309,6 +324,9 @@ function Shorts() {
 
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
+    if (!localStorage.getItem("token")) {
+      return toast.error("Please login to comment");
+    }
     if (!commentText.trim()) return;
     try {
       const res = await addComment(selectedVideoId, commentText);
@@ -318,7 +336,7 @@ function Shorts() {
       toast.success("Comment posted!");
     } catch (error) {
       console.error("Post Comment Error:", error);
-      toast.error("Failed to post comment");
+      toast.error(error.response?.data?.message || "Failed to post comment");
     }
   };
 

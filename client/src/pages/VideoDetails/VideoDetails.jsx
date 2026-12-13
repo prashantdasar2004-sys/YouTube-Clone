@@ -18,6 +18,7 @@ import {
   deleteVideo,
   addComment,
   getComments,
+  deleteComment,
   subscribeChannel,
   addToHistory,
   getRelatedVideos,
@@ -53,6 +54,8 @@ function VideoDetails() {
   const [isLiked, setIsLiked] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState(null);
+  const [deletingCommentId, setDeletingCommentId] = useState(null);
 
   useEffect(() => {
     if (!id) return;
@@ -133,9 +136,19 @@ function VideoDetails() {
     };
   }, [id]);
 
-  const handleLike = async () => {
+  const requireAuth = (actionLabel) => {
+    const token = localStorage.getItem("token");
     const currentUser = getCurrentUser();
-    if (!currentUser) return toast.error("Please login to like videos");
+    if (!token || !currentUser) {
+      toast.error(`Please login to ${actionLabel}`);
+      navigate("/login");
+      return false;
+    }
+    return true;
+  };
+
+  const handleLike = async () => {
+    if (!requireAuth("like videos")) return;
     try {
       const res = await likeVideo(id);
       const updatedLikes = res.data?.likes || [];
@@ -147,18 +160,20 @@ function VideoDetails() {
       }
     } catch (err) {
       console.error("Like error:", err);
-      toast.error("Action failed");
+      toast.error(err.response?.data?.message || "Action failed");
     }
   };
 
   const handleSubscribe = async () => {
-    const currentUser = getCurrentUser();
-    if (!currentUser) return toast.error("Please login to subscribe");
+    if (!requireAuth("subscribe")) return;
     const targetUserId =
       typeof video?.userId === "object"
         ? video?.userId?._id || video?.userId?.id
         : video?.userId;
-    if (!targetUserId) return;
+    if (!targetUserId) {
+      toast.error("Channel information unavailable");
+      return;
+    }
     try {
       const res = await subscribeChannel(targetUserId);
       const isSub = res.data?.subscribed;
@@ -169,13 +184,12 @@ function VideoDetails() {
       toast.success(isSub ? "Subscribed!" : "Unsubscribed");
     } catch (err) {
       console.error("Subscribe action failed:", err);
-      toast.error("Subscribe action failed");
+      toast.error(err.response?.data?.message || "Subscribe action failed");
     }
   };
 
   const handleWatchLater = async () => {
-    const currentUser = getCurrentUser();
-    if (!currentUser) return toast.error("Please login to save videos");
+    if (!requireAuth("save videos")) return;
     try {
       await toggleWatchLater(id);
       setIsSaved((prev) => {
@@ -185,14 +199,13 @@ function VideoDetails() {
       });
     } catch (err) {
       console.error("Save action error:", err);
-      toast.error("Save action failed");
+      toast.error(err.response?.data?.message || "Save action failed");
     }
   };
 
   const handleComment = async (e) => {
     e.preventDefault();
-    const currentUser = getCurrentUser();
-    if (!currentUser) return toast.error("Please login to comment");
+    if (!requireAuth("comment")) return;
     if (!commentText.trim()) return;
 
     try {
@@ -203,7 +216,25 @@ function VideoDetails() {
       toast.success("Comment posted!");
     } catch (err) {
       console.error("Comment error:", err);
-      toast.error("Failed to post comment");
+      toast.error(err.response?.data?.message || "Failed to post comment");
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!commentId) return;
+    try {
+      setDeletingCommentId(commentId);
+      await deleteComment(commentId);
+      setComments((prev) =>
+        prev.filter((c) => String(c._id || c.id) !== String(commentId))
+      );
+      setConfirmDeleteCommentId(null);
+      toast.success("Comment deleted");
+    } catch (err) {
+      console.error("Delete comment error:", err);
+      toast.error(err.response?.data?.message || "Failed to delete comment");
+    } finally {
+      setDeletingCommentId(null);
     }
   };
 
@@ -365,7 +396,11 @@ function VideoDetails() {
                     onChange={(e) => setCommentText(e.target.value)}
                     className="comment-input"
                   />
-                  <button type="submit" className="comment-submit-btn">
+                  <button
+                    type="submit"
+                    disabled={!commentText.trim()}
+                    className="comment-submit-btn"
+                  >
                     Comment
                   </button>
                 </form>
@@ -374,23 +409,83 @@ function VideoDetails() {
                   {comments.length === 0 ? (
                     <p className="no-comments">No comments yet. Be the first to comment!</p>
                   ) : (
-                    comments.map((comment, index) => (
-                      <div key={comment._id || comment.id || index} className="comment-item">
-                        <img
-                          src={comment.userId?.profilePic ? getMediaUrl(comment.userId.profilePic) : DEFAULT_PROFILE}
-                          alt="user"
-                          onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
-                          className="comment-avatar"
-                        />
-                        <div>
-                          <div className="comment-header">
-                            <span className="comment-author">@{comment.userId?.username || comment.userId?.fullName || "user"}</span>
-                            <span className="comment-time">{comment.createdAt ? new Date(comment.createdAt).toLocaleDateString() : ""}</span>
+                    comments.map((comment, index) => {
+                      const commentId = comment._id || comment.id;
+                      const commentOwnerId =
+                        typeof comment.userId === "object"
+                          ? comment.userId?._id || comment.userId?.id
+                          : comment.userId;
+                      const isCommentOwner = Boolean(
+                        currentUserId &&
+                        commentOwnerId &&
+                        String(currentUserId) === String(commentOwnerId)
+                      );
+                      const isConfirming = confirmDeleteCommentId === commentId;
+                      const isDeleting = deletingCommentId === commentId;
+
+                      return (
+                        <div
+                          key={commentId || index}
+                          className={`comment-item ${isDeleting ? "deleting" : ""}`}
+                        >
+                          <img
+                            src={comment.userId?.profilePic ? getMediaUrl(comment.userId.profilePic) : DEFAULT_PROFILE}
+                            alt="user"
+                            onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
+                            className="comment-avatar"
+                          />
+                          <div className="comment-content">
+                            <div className="comment-top-row">
+                              <div className="comment-header">
+                                <span className="comment-author">
+                                  @{comment.userId?.username || comment.userId?.fullName || "user"}
+                                </span>
+                                <span className="comment-time">
+                                  {comment.createdAt ? new Date(comment.createdAt).toLocaleDateString() : ""}
+                                </span>
+                              </div>
+
+                              {isCommentOwner && commentId && (
+                                <div className="comment-actions">
+                                  {isConfirming ? (
+                                    <div className="comment-confirm-group">
+                                      <button
+                                        type="button"
+                                        disabled={isDeleting}
+                                        onClick={() => handleDeleteComment(commentId)}
+                                        className="comment-confirm-btn"
+                                      >
+                                        {isDeleting ? "Deleting..." : "Confirm"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isDeleting}
+                                        onClick={() => setConfirmDeleteCommentId(null)}
+                                        className="comment-cancel-btn"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteCommentId(commentId)}
+                                      className="comment-delete-btn"
+                                      title="Delete comment"
+                                    >
+                                      <FaTrash size={11} />
+                                      <span>Delete</span>
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <p className="comment-body">{comment.text}</p>
                           </div>
-                          <p className="comment-body">{comment.text}</p>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </section>
@@ -656,17 +751,49 @@ function VideoDetails() {
           border-radius: 20px;
           font-weight: 600;
           cursor: pointer;
+          transition: opacity 0.2s, background 0.2s;
+        }
+
+        .comment-submit-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
         }
 
         .comments-list {
           display: flex;
           flex-direction: column;
-          gap: 18px;
+          gap: 12px;
         }
 
         .comment-item {
           display: flex;
           gap: 14px;
+          padding: 12px 14px;
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.02);
+          border: 1px solid rgba(255, 255, 255, 0.04);
+          transition: background 0.2s, opacity 0.2s;
+        }
+
+        .comment-item:hover {
+          background: rgba(255, 255, 255, 0.04);
+        }
+
+        .comment-item.deleting {
+          opacity: 0.5;
+        }
+
+        .comment-content {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .comment-top-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
         }
 
         .comment-avatar {
@@ -674,6 +801,7 @@ function VideoDetails() {
           height: 38px;
           border-radius: 50%;
           object-fit: cover;
+          flex-shrink: 0;
         }
 
         .comment-header {
@@ -693,9 +821,80 @@ function VideoDetails() {
         }
 
         .comment-body {
-          margin: 4px 0 0;
+          margin: 6px 0 0;
           font-size: 14px;
           color: #ddd;
+          line-height: 1.45;
+          word-break: break-word;
+        }
+
+        .comment-actions {
+          display: flex;
+          align-items: center;
+        }
+
+        .comment-delete-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #bbb;
+          font-size: 12px;
+          font-weight: 500;
+          padding: 5px 11px;
+          border-radius: 999px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .comment-delete-btn:hover {
+          background: rgba(255, 59, 48, 0.16);
+          border-color: rgba(255, 59, 48, 0.45);
+          color: #ff6b6b;
+        }
+
+        .comment-confirm-group {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .comment-confirm-btn {
+          background: #dc2626;
+          color: #fff;
+          border: none;
+          font-size: 12px;
+          font-weight: 600;
+          padding: 5px 12px;
+          border-radius: 999px;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+
+        .comment-confirm-btn:hover:not(:disabled) {
+          background: #b91c1c;
+        }
+
+        .comment-confirm-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .comment-cancel-btn {
+          background: #272727;
+          color: #ddd;
+          border: 1px solid #3a3a3a;
+          font-size: 12px;
+          font-weight: 500;
+          padding: 5px 11px;
+          border-radius: 999px;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+
+        .comment-cancel-btn:hover:not(:disabled) {
+          background: #333;
         }
 
         .right-sidebar {

@@ -1,3 +1,4 @@
+
 const express =
   require("express");
 
@@ -12,6 +13,7 @@ const authMiddleware =
 const {
   addComment,
   getComments,
+  deleteComment,
 } = require(
   "./comment.controller"
 );
@@ -25,6 +27,12 @@ router.post(
 router.get(
   "/:id",
   getComments
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  deleteComment
 );
 
 module.exports =
