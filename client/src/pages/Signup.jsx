@@ -20,6 +20,7 @@ const Signup = () => {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [signupMethod, setSignupMethod] = useState("email"); // "email" | "mobile"
   const [step, setStep] = useState("form");
   const [otp, setOtp] = useState("");
   const [devOtpHint, setDevOtpHint] = useState("");
@@ -28,11 +29,17 @@ const Signup = () => {
     fullName: "",
     username: "",
     email: "",
+    phone: "",
     password: "",
   });
 
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+
+  const isPhoneValid = (value) => {
+    const digits = String(value || "").replace(/[\s\-().+]/g, "");
+    return /^\d{10,15}$/.test(digits);
+  };
 
   // Validation function
   const validateForm = () => {
@@ -48,10 +55,18 @@ const Signup = () => {
       newErrors.username = "Username must be at least 3 characters";
     }
 
-    if (!formData.email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email";
+    if (signupMethod === "mobile") {
+      if (!formData.phone.trim()) {
+        newErrors.phone = "Mobile number is required";
+      } else if (!isPhoneValid(formData.phone)) {
+        newErrors.phone = "Enter a valid 10–15 digit mobile number (e.g. +919876543210)";
+      }
+    } else {
+      if (!formData.email.trim()) {
+        newErrors.email = "Email is required";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        newErrors.email = "Please enter a valid email";
+      }
     }
 
     if (!formData.password) {
@@ -79,20 +94,26 @@ const Signup = () => {
   };
 
   const requestOtp = async () => {
-    const res = await sendOtp({
-      email: formData.email,
-      username: formData.username,
-      type: "signup",
-    });
+    const payload =
+      signupMethod === "mobile"
+        ? { phone: formData.phone, username: formData.username, type: "signup" }
+        : { email: formData.email, username: formData.username, type: "signup" };
+
+    const res = await sendOtp(payload);
 
     if (res.data?.devOtp) {
       setDevOtpHint(res.data.devOtp);
-      toast.success(`Dev OTP (SMTP not configured): ${res.data.devOtp}`, {
+      toast.success(`Dev OTP: ${res.data.devOtp}`, {
         duration: 8000,
       });
     } else {
       setDevOtpHint("");
-      toast.success(res.data?.message || "OTP sent to your email!");
+      toast.success(
+        res.data?.message ||
+          (signupMethod === "mobile"
+            ? "OTP sent to your mobile number!"
+            : "OTP sent to your email!")
+      );
     }
   };
 
@@ -134,14 +155,22 @@ const Signup = () => {
     setErrors({});
 
     try {
+      const contactPayload =
+        signupMethod === "mobile"
+          ? { phone: formData.phone }
+          : { email: formData.email };
+
       await verifyOtp({
-        email: formData.email,
+        ...contactPayload,
         otp,
         type: "signup",
       });
 
       const res = await signupUser({
-        ...formData,
+        fullName: formData.fullName,
+        username: formData.username,
+        password: formData.password,
+        ...contactPayload,
         otp,
       });
 
@@ -151,7 +180,11 @@ const Signup = () => {
         JSON.stringify(res.data.user)
       );
 
-      toast.success("Email verified! Account created successfully.");
+      toast.success(
+        signupMethod === "mobile"
+          ? "Mobile number verified! Account created successfully."
+          : "Email verified! Account created successfully."
+      );
       navigate("/");
     } catch (err) {
       const errorMsg =
@@ -231,12 +264,18 @@ const Signup = () => {
         </div>
 
         <h1 className="text-5xl font-bold text-center text-black">
-          {step === "otp" ? "Verify Email" : "Create Account"}
+          {step === "otp"
+            ? signupMethod === "mobile"
+              ? "Verify Mobile"
+              : "Verify Email"
+            : "Create Account"}
         </h1>
 
         <p className="text-center text-gray-500 mt-3 mb-8 text-lg">
           {step === "otp"
-            ? "Enter the 6-digit code sent to your email"
+            ? signupMethod === "mobile"
+              ? "Enter the 6-digit code sent to your mobile number"
+              : "Enter the 6-digit code sent to your email"
             : "Join YouTube Clone"}
         </p>
 
@@ -244,8 +283,10 @@ const Signup = () => {
           <>
             {devOtpHint && (
               <div className="bg-amber-50 text-amber-800 p-3 rounded-xl mb-4 text-center border border-amber-300 text-sm">
-                SMTP is not configured in <code>server/.env</code>. Dev OTP:{" "}
-                <strong className="font-mono text-base">{devOtpHint}</strong>
+                {signupMethod === "mobile"
+                  ? "Twilio SMS is not configured."
+                  : "SMTP is not configured."}{" "}
+                Dev OTP: <strong className="font-mono text-base">{devOtpHint}</strong>
               </div>
             )}
 
@@ -256,8 +297,8 @@ const Signup = () => {
             )}
 
             <OTPVerification
-              identifier={formData.email}
-              authType="email"
+              identifier={signupMethod === "mobile" ? formData.phone : formData.email}
+              authType={signupMethod === "mobile" ? "phone" : "email"}
               otp={otp}
               setOtp={setOtp}
               loading={loading}
@@ -307,6 +348,38 @@ const Signup = () => {
             OR
           </span>
           <div className="flex-1 border-t border-gray-300"></div>
+        </div>
+
+        {/* Signup Verification Method Switcher */}
+        <div className="grid grid-cols-2 gap-2 bg-gray-200 p-1 rounded-2xl mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setSignupMethod("email");
+              setErrors({});
+            }}
+            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+              signupMethod === "email"
+                ? "bg-white text-black shadow-sm"
+                : "text-gray-600 hover:text-black"
+            }`}
+          >
+            Email OTP
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSignupMethod("mobile");
+              setErrors({});
+            }}
+            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+              signupMethod === "mobile"
+                ? "bg-white text-black shadow-sm"
+                : "text-gray-600 hover:text-black"
+            }`}
+          >
+            Mobile OTP
+          </button>
         </div>
 
         {/* Server Error */}
@@ -362,26 +435,48 @@ const Signup = () => {
             )}
           </div>
 
-          {/* Email */}
-          <div>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={formData.email}
-              onChange={handleChange}
-              className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
-                errors.email
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {errors.email && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.email}
-              </p>
-            )}
-          </div>
+          {/* Email or Mobile Number */}
+          {signupMethod === "mobile" ? (
+            <div>
+              <input
+                type="tel"
+                name="phone"
+                placeholder="Mobile Number (e.g. +919876543210)"
+                value={formData.phone}
+                onChange={handleChange}
+                className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
+                  errors.phone
+                    ? "border-red-500"
+                    : "border-gray-300"
+                }`}
+              />
+              {errors.phone && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.phone}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div>
+              <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={handleChange}
+                className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
+                  errors.email
+                    ? "border-red-500"
+                    : "border-gray-300"
+                }`}
+              />
+              {errors.email && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.email}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Password */}
           <div>

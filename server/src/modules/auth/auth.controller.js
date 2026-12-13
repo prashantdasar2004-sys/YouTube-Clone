@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const User = require("../user/user.model");
 const OTP = require("./auth.model");
 const transporter = require("../../config/mailer");
+const { isTwilioConfigured, sendSmsOtp } = require("../../config/twilio");
 
 // Generate JWT
 const generateToken = (id) => {
@@ -14,23 +15,55 @@ const isMailerConfigured = () =>
     process.env.BREVO_API_KEY || (process.env.EMAIL_USER && process.env.EMAIL_PASS)
   );
 
+const normalizePhone = (rawPhone) => {
+  const cleaned = String(rawPhone || "").replace(/[\s\-().]/g, "");
+  if (!cleaned) return "";
+  if (cleaned.startsWith("+")) return cleaned;
+  if (/^0\d{10}$/.test(cleaned)) return `+91${cleaned.slice(1)}`;
+  if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
+  return `+${cleaned}`;
+};
+
+const isValidE164Phone = (phone) => /^\+[1-9]\d{7,14}$/.test(phone);
+
 // ==================
 // SEND OTP
 // ==================
 const sendOtp = async (req, res) => {
   try {
-    const { email, username, type = "signup" } = req.body;
+    const { email, phone, username, type = "signup" } = req.body;
 
-    if (!email) {
-      return res.status(400).json({ success: false, message: "Email is required" });
+    const normalizedEmail = email ? email.trim().toLowerCase() : "";
+    const normalizedPhone = phone ? normalizePhone(phone) : "";
+
+    if (!normalizedEmail && !normalizedPhone) {
+      return res.status(400).json({
+        success: false,
+        message: "Email or mobile number is required",
+      });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedPhone && !isValidE164Phone(normalizedPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid mobile number with country code (e.g. +919876543210)",
+      });
+    }
+
+    const isPhoneChannel = Boolean(normalizedPhone && !normalizedEmail);
+    const channelFilter = isPhoneChannel
+      ? { phone: normalizedPhone }
+      : { email: normalizedEmail };
 
     if (type === "signup") {
-      const existingUser = await User.findOne({ email: normalizedEmail });
+      const existingUser = await User.findOne(channelFilter);
       if (existingUser) {
-        return res.status(400).json({ success: false, message: "Email already exists" });
+        return res.status(400).json({
+          success: false,
+          message: isPhoneChannel
+            ? "Mobile number already exists"
+            : "Email already exists",
+        });
       }
 
       if (username) {
@@ -45,11 +78,13 @@ const sendOtp = async (req, res) => {
         }
       }
     } else if (type === "login") {
-      const existingUser = await User.findOne({ email: normalizedEmail });
+      const existingUser = await User.findOne(channelFilter);
       if (!existingUser) {
         return res.status(404).json({
           success: false,
-          message: "No account found with this email",
+          message: isPhoneChannel
+            ? "No account found with this mobile number"
+            : "No account found with this email",
         });
       }
     }
@@ -57,35 +92,48 @@ const sendOtp = async (req, res) => {
     // 6-digit numeric OTP (matches numeric-only OTP inputs on the client)
     const otp = crypto.randomInt(100000, 1000000).toString();
 
-    await OTP.deleteMany({ email: normalizedEmail, type });
+    await OTP.deleteMany({ ...channelFilter, type });
 
     await OTP.create({
-      email: normalizedEmail,
+      ...channelFilter,
       otp,
       type,
       isVerified: false,
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    let mailSent = false;
-    if (isMailerConfigured()) {
+    let otpSent = false;
+    if (isPhoneChannel) {
+      if (isTwilioConfigured()) {
+        await sendSmsOtp(normalizedPhone, otp);
+        otpSent = true;
+      } else {
+        console.log(`[DEV MOBILE OTP] Verification code for ${normalizedPhone}: ${otp}`);
+      }
+    } else if (isMailerConfigured()) {
       await transporter.sendMail({
         from: `"YouTube Clone" <${process.env.MAIL_USER || process.env.EMAIL_USER}>`,
         to: normalizedEmail,
         subject: "Email Verification OTP",
         html: `<h2>YouTube Clone Verification</h2><p>Your OTP is:</p><h1 style="color:#dc2626">${otp}</h1><p>Valid for 5 minutes.</p>`,
       });
-      mailSent = true;
+      otpSent = true;
     } else {
       console.log(`[DEV OTP] Verification code for ${normalizedEmail}: ${otp}`);
     }
 
+    const fallbackMessage = isPhoneChannel
+      ? "OTP generated (Twilio SMS not configured — check server logs or toast)"
+      : "OTP generated (SMTP not configured — check server console or toast)";
+
     res.status(200).json({
       success: true,
-      message: mailSent
-        ? "OTP sent to your email"
-        : "OTP generated (SMTP not configured — check server console or toast)",
-      ...(mailSent || process.env.NODE_ENV === "production" ? {} : { devOtp: otp }),
+      message: otpSent
+        ? isPhoneChannel
+          ? "OTP sent to your mobile number"
+          : "OTP sent to your email"
+        : fallbackMessage,
+      ...(otpSent || process.env.NODE_ENV === "production" ? {} : { devOtp: otp }),
     });
   } catch (error) {
     console.error("Send OTP Error:", error);
@@ -98,15 +146,25 @@ const sendOtp = async (req, res) => {
 // ==================
 const verifyOtp = async (req, res) => {
   try {
-    const { email, otp, type = "signup" } = req.body;
+    const { email, phone, otp, type = "signup" } = req.body;
 
-    if (!email || !otp) {
-      return res.status(400).json({ success: false, message: "Email and OTP are required" });
+    const normalizedEmail = email ? email.trim().toLowerCase() : "";
+    const normalizedPhone = phone ? normalizePhone(phone) : "";
+
+    if ((!normalizedEmail && !normalizedPhone) || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: "Email or mobile number and OTP are required",
+      });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const channelFilter =
+      normalizedPhone && !normalizedEmail
+        ? { phone: normalizedPhone }
+        : { email: normalizedEmail };
+
     const otpRecord = await OTP.findOne({
-      email: normalizedEmail,
+      ...channelFilter,
       otp: otp.trim(),
       type,
     });
@@ -124,7 +182,7 @@ const verifyOtp = async (req, res) => {
 
     // Also mark existing user verified if one already exists
     const user = await User.findOneAndUpdate(
-      { email: normalizedEmail },
+      channelFilter,
       { isVerified: true },
       { new: true }
     ).select("-password");
@@ -133,7 +191,7 @@ const verifyOtp = async (req, res) => {
       if (!user) {
         return res.status(404).json({ success: false, message: "User not found" });
       }
-      await OTP.deleteMany({ email: normalizedEmail, type: "login" });
+      await OTP.deleteMany({ ...channelFilter, type: "login" });
       const token = generateToken(user._id);
       return res.status(200).json({
         success: true,
@@ -158,33 +216,60 @@ const verifyOtp = async (req, res) => {
 // ==================
 const signup = async (req, res) => {
   try {
-    const { email, password, fullName, username: requestedUsername, otp } = req.body;
+    const {
+      email,
+      phone,
+      password,
+      fullName,
+      username: requestedUsername,
+      otp,
+    } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: "Email and password are required" });
+    const normalizedEmail = email ? email.trim().toLowerCase() : "";
+    const normalizedPhone = phone ? normalizePhone(phone) : "";
+
+    if ((!normalizedEmail && !normalizedPhone) || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email or mobile number and password are required",
+      });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedPhone && !isValidE164Phone(normalizedPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid mobile number with country code",
+      });
+    }
 
-    const existingUser = await User.findOne({ email: normalizedEmail });
+    const isPhoneSignup = Boolean(normalizedPhone && !normalizedEmail);
+    const channelFilter = isPhoneSignup
+      ? { phone: normalizedPhone }
+      : { email: normalizedEmail };
+
+    const existingUser = await User.findOne(channelFilter);
     if (existingUser) {
       return res.status(400).json({ success: false, message: "User already exists" });
     }
 
     // Require verified OTP record for signup
     const otpQuery = otp
-      ? { email: normalizedEmail, otp: otp.trim(), type: "signup" }
-      : { email: normalizedEmail, type: "signup", isVerified: true };
+      ? { ...channelFilter, otp: otp.trim(), type: "signup" }
+      : { ...channelFilter, type: "signup", isVerified: true };
 
     const otpRecord = await OTP.findOne(otpQuery);
     if (!otpRecord || new Date() > otpRecord.expiresAt) {
       return res.status(400).json({
         success: false,
-        message: "Please verify your email with a valid OTP first",
+        message: isPhoneSignup
+          ? "Please verify your mobile number with a valid OTP first"
+          : "Please verify your email with a valid OTP first",
       });
     }
 
-    const baseUsername = normalizedEmail.split("@")[0];
+    const baseUsername = isPhoneSignup
+      ? `user_${normalizedPhone.slice(-4)}`
+      : normalizedEmail.split("@")[0];
     const randomId = Math.floor(1000 + Math.random() * 9000);
     const username = requestedUsername
       ? requestedUsername.trim().toLowerCase()
@@ -198,15 +283,18 @@ const signup = async (req, res) => {
       });
     }
 
-    const user = await User.create({
-      email: normalizedEmail,
+    const userPayload = {
       password, // Hashed by user.model.js pre-save hook
       fullName: fullName || baseUsername,
       username,
       isVerified: true,
-    });
+    };
+    if (normalizedEmail) userPayload.email = normalizedEmail;
+    if (normalizedPhone) userPayload.phone = normalizedPhone;
 
-    await OTP.deleteMany({ email: normalizedEmail, type: "signup" });
+    const user = await User.create(userPayload);
+
+    await OTP.deleteMany({ ...channelFilter, type: "signup" });
 
     const token = generateToken(user._id);
 
@@ -231,16 +319,27 @@ const signup = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, identifier, password } = req.body;
-    const loginIdentifier = (email || identifier || "").trim().toLowerCase();
+    const rawIdentifier = (email || identifier || "").trim();
 
-    if (!loginIdentifier || !password) {
-      return res.status(400).json({ success: false, message: "Email and password are required" });
+    if (!rawIdentifier || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email or mobile number and password are required",
+      });
     }
 
-    const user = await User.findOne({ email: loginIdentifier }).select("+password");
+    const isEmailInput = rawIdentifier.includes("@");
+    const query = isEmailInput
+      ? { email: rawIdentifier.toLowerCase() }
+      : { phone: normalizePhone(rawIdentifier) };
+
+    const user = await User.findOne(query).select("+password");
 
     if (!user || !(await user.matchPassword(password))) {
-      return res.status(401).json({ success: false, message: "Invalid email or password" });
+      return res.status(401).json({
+        success: false,
+        message: "Invalid credentials",
+      });
     }
 
     const token = generateToken(user._id);

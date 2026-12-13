@@ -19,8 +19,11 @@ const userSchema = new mongoose.Schema(
 
     email: {
       type: String,
-      required: true,
+      required: function () {
+        return !this.phone;
+      },
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
