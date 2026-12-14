@@ -1,25 +1,20 @@
 const Video = require("./video.model");
 const User = require("../user/user.model");
-const cloudinary = require("cloudinary").v2; 
+const cloudinary = require("../../config/cloudinary");
+const { configureCloudinary } = require("../../config/cloudinary");
 const fs = require("fs");
-
-// Configure Cloudinary (Ensure these are in your .env)
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_NAME,
-  api_key: process.env.CLOUDINARY_KEY,
-  api_secret: process.env.CLOUDINARY_SECRET,
-});
 
 // Cache Cloudinary reachability/auth status so large uploads don't hang on invalid credentials
 let cloudinaryStatus = { checkedAt: 0, available: false };
 const CLOUDINARY_CHECK_TTL_MS = 5 * 60 * 1000;
 
 const isCloudinaryAvailable = async () => {
+  const { cloud_name, api_key, api_secret } = configureCloudinary();
   const configured =
-    process.env.CLOUDINARY_NAME &&
-    process.env.CLOUDINARY_KEY &&
-    process.env.CLOUDINARY_SECRET &&
-    process.env.CLOUDINARY_NAME !== "your_cloudinary_cloud_name";
+    cloud_name &&
+    api_key &&
+    api_secret &&
+    cloud_name !== "your_cloudinary_cloud_name";
 
   if (!configured) return false;
 
