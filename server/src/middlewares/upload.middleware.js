@@ -1,17 +1,25 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 
-// Ensure uploads folder exists
-const uploadDir = path.join(__dirname, "../../uploads");
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+const preferredUploadDir = path.join(__dirname, "../../uploads");
+
+const resolveUploadDir = () => {
+  try {
+    if (!fs.existsSync(preferredUploadDir)) {
+      fs.mkdirSync(preferredUploadDir, { recursive: true });
+    }
+    return preferredUploadDir;
+  } catch {
+    return os.tmpdir();
+  }
+};
 
 // Local disk storage
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, uploadDir);
+    cb(null, resolveUploadDir());
   },
 
   filename: function (req, file, cb) {

@@ -8,6 +8,9 @@ const upload = require("../../middlewares/upload.middleware");
 
 const {
   uploadVideo,
+  getUploadSignature,
+  registerVideo,
+  updateVideo,
   getAllVideos,
   getVideoById,
   likeVideo,
@@ -19,6 +22,10 @@ const {
   toggleWatchLater,
   getWatchLater,
 } = require("./video.controller");
+
+// Direct Cloudinary Signature & Metadata Registration
+router.get("/upload-signature", protect, getUploadSignature);
+router.post("/register", protect, registerVideo);
 
 // Upload Video
 router.post(
@@ -77,6 +84,13 @@ router.put(
 router.get(
   "/related/:id",
   getRelatedVideos
+);
+
+// Update video details
+router.put(
+  "/:id",
+  protect,
+  updateVideo
 );
 
 // Single video

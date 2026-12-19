@@ -12,7 +12,14 @@ import {
   FaVideo,
   FaYoutube,
 } from "react-icons/fa";
-import { getMediaUrl } from "../../services/api";
+import {
+  deleteNotification,
+  getMediaUrl,
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "../../services/api";
+import { timeAgo } from "../../utils/format";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
@@ -31,11 +38,96 @@ function Navbar() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
   const menuRef = useRef(null);
   const notifRef = useRef(null);
 
   const token = localStorage.getItem("token");
   const user = getCurrentUser();
+
+  useEffect(() => {
+    if (!token) return;
+    let isMounted = true;
+
+    async function loadNotifications() {
+      try {
+        setNotifLoading(true);
+        const res = await getNotifications();
+        if (!isMounted) return;
+        setNotifications(res.data?.notifications || []);
+        setUnreadCount(res.data?.unreadCount || 0);
+      } catch {
+        // Silent fail so navbar stays clean if server is waking up
+      } finally {
+        if (isMounted) setNotifLoading(false);
+      }
+    }
+
+    loadNotifications();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [token]);
+
+  const handleOpenNotifs = async () => {
+    const nextOpen = !notifOpen;
+    setNotifOpen(nextOpen);
+    setMenuOpen(false);
+    if (nextOpen && token) {
+      try {
+        const res = await getNotifications();
+        setNotifications(res.data?.notifications || []);
+        setUnreadCount(res.data?.unreadCount || 0);
+      } catch {
+        // Ignore transient refresh failure
+      }
+    }
+  };
+
+  const handleNotifClick = async (notif) => {
+    if (!notif?._id) return;
+    if (!notif.isRead) {
+      markNotificationRead(notif._id).catch(() => {});
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    }
+    setNotifOpen(false);
+    const vid = notif.videoId?._id || notif.videoId;
+    if (vid) {
+      navigate(notif.videoId?.type === "short" ? `/shorts` : `/video/${vid}`);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      // Ignore error
+    }
+  };
+
+  const handleDismissNotif = async (e, notifId) => {
+    e.stopPropagation();
+    try {
+      await deleteNotification(notifId);
+      setNotifications((prev) => {
+        const removed = prev.find((n) => n._id === notifId);
+        if (removed && !removed.isRead) {
+          setUnreadCount((c) => Math.max(0, c - 1));
+        }
+        return prev.filter((n) => n._id !== notifId);
+      });
+    } catch {
+      // Ignore error
+    }
+  };
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -145,25 +237,82 @@ function Navbar() {
             <div ref={notifRef} style={{ position: "relative" }}>
               <button
                 type="button"
-                onClick={() => {
-                  setNotifOpen((prev) => !prev);
-                  setMenuOpen(false);
-                }}
+                onClick={handleOpenNotifs}
                 className="yt-nav-icon-btn"
+                style={{ position: "relative" }}
                 aria-label="Notifications"
                 title="Notifications"
               >
                 <FaBell size={18} />
+                {unreadCount > 0 && (
+                  <span className="yt-notif-badge">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
               </button>
 
               {notifOpen && (
                 <div className="yt-dropdown yt-notif-dropdown">
-                  <div className="yt-dropdown-header">Notifications</div>
-                  <div className="yt-notif-empty">
-                    <FaBell size={22} color="#666" />
-                    <p>You&apos;re all caught up</p>
-                    <span>Subscribe to channels to see new uploads here.</span>
+                  <div
+                    className="yt-dropdown-header"
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span>Notifications</span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="yt-notif-mark-all"
+                      >
+                        Mark all read
+                      </button>
+                    )}
                   </div>
+
+                  {notifLoading && notifications.length === 0 ? (
+                    <div className="yt-notif-empty">
+                      <span>Loading notifications...</span>
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div className="yt-notif-empty">
+                      <FaBell size={22} color="#666" />
+                      <p>You&apos;re all caught up</p>
+                      <span>Subscribe to channels to see new uploads here.</span>
+                    </div>
+                  ) : (
+                    <div className="yt-notif-list">
+                      {notifications.map((notif) => (
+                        <div
+                          key={notif._id}
+                          onClick={() => handleNotifClick(notif)}
+                          className={`yt-notif-item ${!notif.isRead ? "unread" : ""}`}
+                        >
+                          <div className="yt-notif-dot-wrap">
+                            {!notif.isRead && <span className="yt-notif-dot" />}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="yt-notif-msg">{notif.message}</div>
+                            <div className="yt-notif-time">
+                              {timeAgo(notif.createdAt)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDismissNotif(e, notif._id)}
+                            className="yt-notif-dismiss"
+                            aria-label="Dismiss notification"
+                            title="Dismiss"
+                          >
+                            <FaTimes size={11} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -512,6 +661,101 @@ function Navbar() {
         .yt-notif-empty span {
           font-size: 12px;
           color: #aaaaaa;
+        }
+
+        .yt-notif-badge {
+          position: absolute;
+          top: 4px;
+          right: 4px;
+          min-width: 17px;
+          height: 17px;
+          padding: 0 4px;
+          border-radius: 999px;
+          background: #ff0033;
+          color: #fff;
+          font-size: 10px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 2px solid #0f0f0f;
+          line-height: 1;
+        }
+
+        .yt-notif-mark-all {
+          background: transparent;
+          color: #3ea6ff;
+          font-size: 12px;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 6px;
+        }
+
+        .yt-notif-mark-all:hover {
+          background: rgba(62, 166, 255, 0.12);
+        }
+
+        .yt-notif-list {
+          max-height: 360px;
+          overflow-y: auto;
+        }
+
+        .yt-notif-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          padding: 11px 14px;
+          cursor: pointer;
+          transition: background 0.15s ease;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .yt-notif-item:hover {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        .yt-notif-item.unread {
+          background: rgba(62, 166, 255, 0.06);
+        }
+
+        .yt-notif-dot-wrap {
+          width: 8px;
+          padding-top: 6px;
+          flex-shrink: 0;
+        }
+
+        .yt-notif-dot {
+          display: block;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #3ea6ff;
+        }
+
+        .yt-notif-msg {
+          font-size: 13px;
+          line-height: 1.4;
+          color: #f1f1f1;
+          word-break: break-word;
+        }
+
+        .yt-notif-time {
+          font-size: 11.5px;
+          color: #888;
+          margin-top: 3px;
+        }
+
+        .yt-notif-dismiss {
+          background: transparent;
+          color: #777;
+          padding: 4px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .yt-notif-dismiss:hover {
+          color: #f1f1f1;
+          background: rgba(255, 255, 255, 0.1);
         }
 
         .yt-user-summary {

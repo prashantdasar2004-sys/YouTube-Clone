@@ -12,6 +12,9 @@ import { getVideos } from "../services/api";
 function Home() {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
 
@@ -48,10 +51,24 @@ function Home() {
         setLoading(true);
         setError(null);
 
-        const res = await getVideos({ type: "all" });
+        const res = await getVideos({
+          type: "all",
+          category: selectedCategory,
+          paginated: "true",
+          page: 1,
+          limit: 12,
+        });
         if (!isMounted) return;
 
-        setVideos(res.data || []);
+        const payload = res.data;
+        if (Array.isArray(payload)) {
+          setVideos(payload);
+          setHasMore(false);
+        } else {
+          setVideos(payload?.videos || []);
+          setPage(payload?.page || 1);
+          setHasMore(Boolean(payload?.hasMore));
+        }
       } catch (err) {
         if (!isMounted) return;
         const errorMsg =
@@ -72,17 +89,33 @@ function Home() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [selectedCategory]);
 
-  const filteredVideos = useMemo(() => {
-    return selectedCategory === "All"
-      ? videos
-      : videos.filter(
-          (video) =>
-            (video.category || "All").toLowerCase() ===
-            selectedCategory.toLowerCase()
-        );
-  }, [videos, selectedCategory]);
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    try {
+      setLoadingMore(true);
+      const nextPage = page + 1;
+      const res = await getVideos({
+        type: "all",
+        category: selectedCategory,
+        paginated: "true",
+        page: nextPage,
+        limit: 12,
+      });
+      const payload = res.data;
+      const incoming = Array.isArray(payload) ? payload : payload?.videos || [];
+      setVideos((prev) => [...prev, ...incoming]);
+      setPage(nextPage);
+      setHasMore(Boolean(payload?.hasMore));
+    } catch {
+      toast.error("Failed to load more videos");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const filteredVideos = useMemo(() => videos, [videos]);
 
   return (
     <>
@@ -160,11 +193,26 @@ function Home() {
               </div>
             </div>
           ) : (
-            <div className="yt-grid">
-              {filteredVideos.map((video) => (
-                <VideoCard key={video._id} video={video} />
-              ))}
-            </div>
+            <>
+              <div className="yt-grid">
+                {filteredVideos.map((video) => (
+                  <VideoCard key={video._id} video={video} />
+                ))}
+              </div>
+
+              {hasMore && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: "28px" }}>
+                  <button
+                    type="button"
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="yt-btn-secondary"
+                  >
+                    {loadingMore ? "Loading more..." : "Load more videos"}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </main>
       </div>

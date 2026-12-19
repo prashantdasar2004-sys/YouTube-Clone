@@ -11,8 +11,12 @@ const authRoutes = require("./modules/auth/auth.routes");
 const commentRoutes = require("./modules/comment/comment.routes");
 const historyRoutes = require("./modules/history/history.routes");
 const userRoutes = require("./modules/user/user.routes");
+const notificationRoutes = require("./modules/notification/notification.routes");
+const playlistRoutes = require("./modules/playlist/playlist.routes");
+const { apiLimiter } = require("./middlewares/rateLimit.middleware");
 
 const app = express();
+app.set("trust proxy", 1);
 
 /* -------------------------------------------------------------------------- */
 /*                                 MIDDLEWARE                                  */
@@ -25,32 +29,38 @@ app.use(express.urlencoded({ extended: true, limit: "100mb" }));
 // 2. Static uploads directory for local file serving
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
-// 3. Dynamic CORS Configuration
-// Allows Localhost (any port), Vercel production, and Vercel preview domains
+// 3. Strict Dynamic CORS Configuration
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "https://youtube-clone-theta-plum-59.vercel.app",
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
+const vercelPreviewRegex =
+  /^https:\/\/youtube-clone-[a-z0-9-]+-prashantdasar2004-sys\.vercel\.app$/i;
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (
+    allowedOrigins.includes(origin) ||
+    vercelPreviewRegex.test(origin) ||
+    origin.startsWith("http://localhost:") ||
+    origin.startsWith("http://127.0.0.1:")
+  ) {
+    return true;
+  }
+  return false;
+};
+
 app.use(
   cors({
     origin: function (origin, callback) {
-      const allowedOrigins = [
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://localhost:5174",
-        "http://127.0.0.1:5173",
-        "https://you-tube-clone-delta-tan.vercel.app",
-      ];
-
-      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-      if (!origin) return callback(null, true);
-
-      // Allow matching origins, vercel previews, or any localhost development port
-      if (
-        allowedOrigins.includes(origin) ||
-        origin.includes("vercel.app") ||
-        origin.startsWith("http://localhost:") ||
-        origin.startsWith("http://127.0.0.1:")
-      ) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
-
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
@@ -84,11 +94,14 @@ app.get("/", (req, res) => {
 });
 
 // All API routes are prefixed with /api
+app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/video", videoRoutes);
 app.use("/api/comment", commentRoutes);
 app.use("/api/history", historyRoutes);
 app.use("/api/user", userRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/playlist", playlistRoutes);
 
 /* -------------------------------------------------------------------------- */
 /*                                ERROR HANDLING                               */
@@ -113,5 +126,6 @@ app.use((err, req, res, next) => {
   });
 });
 
+app.isAllowedOrigin = isAllowedOrigin;
 module.exports = app;
 

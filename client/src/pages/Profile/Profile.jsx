@@ -4,7 +4,7 @@ import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
 import { FaUserCircle, FaCamera, FaUpload, FaEdit, FaVideo } from "react-icons/fa";
-import { getMyVideos, updateProfile, getMediaUrl } from "../../services/api";
+import { getMyVideos, updateProfile, updateVideo, getMediaUrl } from "../../services/api";
 import toast from "react-hot-toast";
 
 function Profile() {
@@ -26,6 +26,11 @@ function Profile() {
   const [profilePic, setProfilePic] = useState(null);
   const [preview, setPreview] = useState(user?.profilePic || "");
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editingVideo, setEditingVideo] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editCategory, setEditCategory] = useState("All");
+  const [savingVideo, setSavingVideo] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -78,6 +83,36 @@ function Profile() {
   };
 
   const initialLetter = (user?.fullName || user?.username || "U").charAt(0).toUpperCase();
+
+  const openEditVideoModal = (video) => {
+    setEditingVideo(video);
+    setEditTitle(video.title || "");
+    setEditDescription(video.description || "");
+    setEditCategory(video.category || "All");
+  };
+
+  const handleSaveVideoEdit = async () => {
+    if (!editingVideo || !editTitle.trim()) {
+      return toast.error("Title cannot be empty");
+    }
+    try {
+      setSavingVideo(true);
+      const res = await updateVideo(editingVideo._id, {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        category: editCategory,
+      });
+      setVideos((prev) =>
+        prev.map((v) => (v._id === editingVideo._id ? { ...v, ...res.data } : v))
+      );
+      toast.success("Video updated!");
+      setEditingVideo(null);
+    } catch {
+      toast.error("Failed to update video");
+    } finally {
+      setSavingVideo(false);
+    }
+  };
 
   return (
     <>
@@ -426,11 +461,131 @@ function Profile() {
             ) : (
               <div className="yt-grid">
                 {videos.map((video) => (
-                  <VideoCard key={video._id} video={video} />
+                  <div key={video._id} style={{ position: "relative" }}>
+                    <VideoCard video={video} />
+                    <button
+                      type="button"
+                      onClick={() => openEditVideoModal(video)}
+                      title="Edit video details"
+                      style={{
+                        position: "absolute",
+                        top: "8px",
+                        left: "8px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "5px",
+                        padding: "5px 10px",
+                        borderRadius: "999px",
+                        background: "rgba(0, 0, 0, 0.8)",
+                        color: "#fff",
+                        border: "1px solid rgba(255,255,255,0.2)",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        zIndex: 3,
+                      }}
+                    >
+                      <FaEdit size={11} /> Edit
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Edit Video Modal */}
+          {editingVideo && (
+            <div
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                width: "100vw",
+                height: "100vh",
+                background: "rgba(0, 0, 0, 0.78)",
+                backdropFilter: "blur(8px)",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                zIndex: 3000,
+              }}
+            >
+              <div
+                style={{
+                  background: "#181818",
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  padding: "28px",
+                  borderRadius: "20px",
+                  width: "min(440px, 92vw)",
+                  display: "grid",
+                  gap: "14px",
+                }}
+              >
+                <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 700, color: "#fff" }}>
+                  Edit Video Details
+                </h3>
+
+                <div>
+                  <label style={{ fontSize: "12px", color: "#aaa", marginBottom: "6px", display: "block" }}>
+                    Title
+                  </label>
+                  <input
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    placeholder="Video title"
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: "12px", color: "#aaa", marginBottom: "6px", display: "block" }}>
+                    Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="Video description"
+                    style={{ ...inputStyle, resize: "vertical" }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: "12px", color: "#aaa", marginBottom: "6px", display: "block" }}>
+                    Category
+                  </label>
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    style={inputStyle}
+                  >
+                    {["All", "Music", "Gaming", "News", "Movies", "Coding", "React", "JavaScript", "Technology", "Sports"].map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setEditingVideo(null)}
+                    className="yt-btn-secondary"
+                    style={{ flex: 1, justifyContent: "center" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveVideoEdit}
+                    disabled={savingVideo}
+                    className="yt-btn-primary"
+                    style={{ flex: 1, justifyContent: "center" }}
+                  >
+                    {savingVideo ? "Saving..." : "Save"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     </>

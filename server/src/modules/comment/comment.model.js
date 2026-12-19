@@ -62,6 +62,20 @@ const commentSchema = new mongoose.Schema(
       required: true,
       index: true, // Optimized: Allows you to quickly find all comments by a specific user
     },
+
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Comment",
+      default: null,
+      index: true,
+    },
+
+    likes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   {
     timestamps: true,

@@ -2,6 +2,7 @@ const Video = require("./video.model");
 const User = require("../user/user.model");
 const cloudinary = require("../../config/cloudinary");
 const { configureCloudinary } = require("../../config/cloudinary");
+const { notifySubscribersOnUpload } = require("../notification/notification.service");
 const fs = require("fs");
 
 // Cache Cloudinary reachability/auth status so large uploads don't hang on invalid credentials
@@ -113,6 +114,13 @@ const uploadVideo = async (req, res) => {
       userId: req.user.id,
     });
 
+    await notifySubscribersOnUpload({
+      creatorId: req.user.id,
+      videoId: newVideo._id,
+      videoTitle: newVideo.title,
+      videoType: newVideo.type,
+    });
+
     res.status(201).json(newVideo);
   } catch (error) {
     console.error("Upload Video Controller Error:", error);
@@ -121,12 +129,12 @@ const uploadVideo = async (req, res) => {
 };
 
 // ==========================================
-// GET ALL VIDEOS
+// GET ALL VIDEOS (Supports Optional Pagination)
 // ==========================================
 const getAllVideos = async (req, res) => {
   try {
-    const { type, category } = req.query;
-    let filter = {};
+    const { type, category, paginated } = req.query;
+    const filter = {};
 
     if (type && type !== "all") {
       filter.type = type;
@@ -135,7 +143,30 @@ const getAllVideos = async (req, res) => {
     }
 
     if (category && category !== "All") {
-      filter.category = { $regex: new RegExp(`^${category.trim()}$`, "i") };
+      filter.category = { $regex: new RegExp(`^${category.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") };
+    }
+
+    if (paginated === "true") {
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+      const skip = (page - 1) * limit;
+
+      const [videos, total] = await Promise.all([
+        Video.find(filter)
+          .populate("userId", "fullName username email profilePic subscribers")
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit),
+        Video.countDocuments(filter),
+      ]);
+
+      return res.status(200).json({
+        videos,
+        page,
+        limit,
+        total,
+        hasMore: skip + videos.length < total,
+      });
     }
 
     const videos = await Video.find(filter)
@@ -347,8 +378,114 @@ const getRelatedVideos = async (req, res) => {
   }
 };
 
+// ==========================================
+// SIGNED DIRECT CLOUDINARY UPLOAD
+// ==========================================
+const getUploadSignature = async (req, res) => {
+  try {
+    const available = await isCloudinaryAvailable();
+    if (!available) {
+      return res.status(200).json({ available: false });
+    }
+
+    const { cloud_name, api_key, api_secret } = configureCloudinary();
+    const folder = req.query.folder === "thumbnails"
+      ? "youtube_clone/thumbnails"
+      : "youtube_clone/videos";
+    const timestamp = Math.round(Date.now() / 1000);
+    const signature = cloudinary.utils.api_sign_request(
+      { timestamp, folder },
+      api_secret
+    );
+
+    return res.status(200).json({
+      available: true,
+      cloudName: cloud_name,
+      apiKey: api_key,
+      timestamp,
+      signature,
+      folder,
+    });
+  } catch (error) {
+    console.error("Upload Signature Error:", error);
+    return res.status(200).json({ available: false });
+  }
+};
+
+const registerVideo = async (req, res) => {
+  try {
+    const { title, description, videoUrl, thumbnail, type, category } = req.body;
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: "Title is required" });
+    }
+    if (!videoUrl || typeof videoUrl !== "string" || !videoUrl.startsWith("https://res.cloudinary.com/")) {
+      return res.status(400).json({ message: "Valid Cloudinary video URL is required" });
+    }
+
+    const newVideo = await Video.create({
+      title: title.trim(),
+      description: description ? description.trim() : "",
+      videoUrl,
+      thumbnail: thumbnail && thumbnail.startsWith("https://") ? thumbnail : videoUrl,
+      type: type === "short" ? "short" : "video",
+      category: category || "All",
+      userId: req.user.id,
+    });
+
+    await notifySubscribersOnUpload({
+      creatorId: req.user.id,
+      videoId: newVideo._id,
+      videoTitle: newVideo.title,
+      videoType: newVideo.type,
+    });
+
+    return res.status(201).json(newVideo);
+  } catch (error) {
+    console.error("Register Video Error:", error);
+    return res.status(500).json({ message: error.message || "Failed to save video" });
+  }
+};
+
+// ==========================================
+// UPDATE VIDEO DETAILS (Owner Only)
+// ==========================================
+const updateVideo = async (req, res) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+
+    if (String(video.userId) !== String(req.user.id)) {
+      return res.status(403).json({ message: "Unauthorized" });
+    }
+
+    const { title, description, category, type } = req.body;
+    if (typeof title === "string" && title.trim()) {
+      video.title = title.trim();
+    }
+    if (typeof description === "string") {
+      video.description = description.trim();
+    }
+    if (typeof category === "string" && category.trim()) {
+      video.category = category.trim();
+    }
+    if (type === "video" || type === "short") {
+      video.type = type;
+    }
+
+    await video.save();
+    return res.status(200).json(video);
+  } catch (error) {
+    console.error("Update Video Error:", error);
+    return res.status(500).json({ message: "Failed to update video" });
+  }
+};
+
 module.exports = {
   uploadVideo,
+  getUploadSignature,
+  registerVideo,
+  updateVideo,
   getAllVideos,
   getVideoById,
   likeVideo,

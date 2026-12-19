@@ -14,6 +14,7 @@ const {
   addComment,
   getComments,
   deleteComment,
+  toggleCommentLike,
 } = require(
   "./comment.controller"
 );
@@ -27,6 +28,12 @@ router.post(
 router.get(
   "/:id",
   getComments
+);
+
+router.put(
+  "/like/:id",
+  authMiddleware,
+  toggleCommentLike
 );
 
 router.delete(

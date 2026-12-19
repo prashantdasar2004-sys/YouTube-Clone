@@ -10,7 +10,12 @@ import {
 import toast from "react-hot-toast";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
-import { uploadVideo } from "../../services/api";
+import axios from "axios";
+import {
+  getUploadSignature,
+  registerUploadedVideo,
+  uploadVideo,
+} from "../../services/api";
 
 function UploadVideo() {
   const navigate = useNavigate();
@@ -66,25 +71,92 @@ function UploadVideo() {
     try {
       setLoading(true);
       setUploadProgress(0);
-      const formData = new FormData();
-      formData.append("title", title);
-      formData.append("description", description);
-      formData.append("video", video);
-      formData.append("type", type);
-      formData.append("category", category);
 
-      if (thumbnail) {
-        formData.append("thumbnail", thumbnail);
+      let uploadedViaDirect = false;
+      try {
+        const sigRes = await getUploadSignature("videos");
+        if (sigRes.data?.available) {
+          const { cloudName, apiKey, timestamp, signature, folder } = sigRes.data;
+          const cloudForm = new FormData();
+          cloudForm.append("file", video);
+          cloudForm.append("api_key", apiKey);
+          cloudForm.append("timestamp", timestamp);
+          cloudForm.append("signature", signature);
+          cloudForm.append("folder", folder);
+
+          const videoRes = await axios.post(
+            `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+            cloudForm,
+            {
+              onUploadProgress: (progressEvent) => {
+                if (progressEvent.total) {
+                  const maxShare = thumbnail ? 85 : 95;
+                  const percent = Math.round(
+                    (progressEvent.loaded * maxShare) / progressEvent.total
+                  );
+                  setUploadProgress(percent);
+                }
+              },
+            }
+          );
+
+          let thumbUrl = videoRes.data.secure_url;
+          if (thumbnail) {
+            const thumbSigRes = await getUploadSignature("thumbnails");
+            if (thumbSigRes.data?.available) {
+              const tSig = thumbSigRes.data;
+              const thumbForm = new FormData();
+              thumbForm.append("file", thumbnail);
+              thumbForm.append("api_key", tSig.apiKey);
+              thumbForm.append("timestamp", tSig.timestamp);
+              thumbForm.append("signature", tSig.signature);
+              thumbForm.append("folder", tSig.folder);
+
+              const thumbRes = await axios.post(
+                `https://api.cloudinary.com/v1_1/${tSig.cloudName}/image/upload`,
+                thumbForm
+              );
+              thumbUrl = thumbRes.data.secure_url;
+            }
+          }
+
+          setUploadProgress(98);
+          await registerUploadedVideo({
+            title: title.trim(),
+            description: description.trim(),
+            videoUrl: videoRes.data.secure_url,
+            thumbnail: thumbUrl,
+            type,
+            category,
+          });
+          setUploadProgress(100);
+          uploadedViaDirect = true;
+        }
+      } catch (directErr) {
+        console.warn("Direct Cloudinary upload skipped, falling back to server upload:", directErr.message);
       }
 
-      await uploadVideo(formData, (progressEvent) => {
-        if (progressEvent.total) {
-          const percent = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total
-          );
-          setUploadProgress(percent);
+      if (!uploadedViaDirect) {
+        const formData = new FormData();
+        formData.append("title", title);
+        formData.append("description", description);
+        formData.append("video", video);
+        formData.append("type", type);
+        formData.append("category", category);
+
+        if (thumbnail) {
+          formData.append("thumbnail", thumbnail);
         }
-      });
+
+        await uploadVideo(formData, (progressEvent) => {
+          if (progressEvent.total) {
+            const percent = Math.round(
+              (progressEvent.loaded * 100) / progressEvent.total
+            );
+            setUploadProgress(percent);
+          }
+        });
+      }
 
       toast.success(
         type === "short"

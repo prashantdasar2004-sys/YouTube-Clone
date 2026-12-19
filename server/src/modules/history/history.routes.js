@@ -12,6 +12,8 @@ const authMiddleware =
 const {
   addToHistory,
   getHistory,
+  removeFromHistory,
+  clearHistory,
 } = require(
   "./history.controller"
 );
@@ -26,6 +28,18 @@ router.get(
   "/",
   authMiddleware,
   getHistory
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  removeFromHistory
+);
+
+router.delete(
+  "/",
+  authMiddleware,
+  clearHistory
 );
 
 module.exports =

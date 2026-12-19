@@ -50,6 +50,20 @@ export const getMediaUrl = (url) => {
 export const isVideoUrl = (url) =>
   /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test((url || "").trim());
 
+export const getCloudinaryVideoUrl = (url, quality = "auto") => {
+  if (!url || !url.includes("res.cloudinary.com/") || !url.includes("/video/upload/")) {
+    return url;
+  }
+  const transformMap = {
+    auto: "q_auto,f_auto",
+    "720p": "c_limit,h_720,q_auto",
+    "480p": "c_limit,h_480,q_auto",
+    "360p": "c_limit,h_360,q_auto",
+  };
+  const transform = transformMap[quality] || transformMap.auto;
+  return url.replace("/video/upload/", `/video/upload/${transform}/`);
+};
+
 // Auth APIs
 export const loginUser = (data) => API.post("/auth/login", data);
 export const signupUser = (data) => API.post("/auth/signup", data);
@@ -82,6 +96,15 @@ export const uploadVideo =
       }
     );
 
+export const getUploadSignature = (folder = "videos") =>
+  API.get("/video/upload-signature", { params: { folder } });
+
+export const registerUploadedVideo = (data) =>
+  API.post("/video/register", data);
+
+export const updateVideo = (id, data) =>
+  API.put(`/video/${id}`, data);
+
 export const likeVideo =
   (id) =>
     API.put(
@@ -95,27 +118,17 @@ export const deleteVideo =
     );
 
 // Comment APIs
-export const addComment =
-  (
-    videoId,
-    text
-  ) =>
-    API.post(
-      `/comment/${videoId}`,
-      { text }
-    );
+export const addComment = (videoId, text, parentId = null) =>
+  API.post(`/comment/${videoId}`, parentId ? { text, parentId } : { text });
 
-export const getComments =
-  (videoId) =>
-    API.get(
-      `/comment/${videoId}`
-    );
+export const getComments = (videoId) =>
+  API.get(`/comment/${videoId}`);
 
-export const deleteComment =
-  (commentId) =>
-    API.delete(
-      `/comment/${commentId}`
-    );
+export const likeComment = (commentId) =>
+  API.put(`/comment/like/${commentId}`);
+
+export const deleteComment = (commentId) =>
+  API.delete(`/comment/${commentId}`);
 
 export const searchVideos =
   (query) =>
@@ -152,6 +165,26 @@ export const getHistory =
     API.get(
       "/history"
     );
+
+export const removeFromHistory = (id) =>
+  API.delete(`/history/${id}`);
+
+export const clearHistory = () =>
+  API.delete("/history");
+
+// Notification APIs
+export const getNotifications = () => API.get("/notifications");
+export const markNotificationRead = (id) => API.put(`/notifications/${id}/read`);
+export const markAllNotificationsRead = () => API.put("/notifications/read-all");
+export const deleteNotification = (id) => API.delete(`/notifications/${id}`);
+
+// Playlist APIs
+export const createPlaylist = (data) => API.post("/playlist", data);
+export const getMyPlaylists = () => API.get("/playlist/my");
+export const getPlaylistById = (id) => API.get(`/playlist/${id}`);
+export const togglePlaylistVideo = (playlistId, videoId) =>
+  API.put(`/playlist/${playlistId}/video/${videoId}`);
+export const deletePlaylist = (id) => API.delete(`/playlist/${id}`);
 
 export const getRelatedVideos =
   (id) =>

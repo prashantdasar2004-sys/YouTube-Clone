@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -9,6 +9,10 @@ import {
   FaEye,
   FaUserPlus,
   FaCheckCircle,
+  FaList,
+  FaReply,
+  FaPlus,
+  FaTimes,
 } from "react-icons/fa";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
@@ -18,12 +22,17 @@ import {
   deleteVideo,
   addComment,
   getComments,
+  likeComment,
   deleteComment,
   subscribeChannel,
   addToHistory,
   getRelatedVideos,
   toggleWatchLater,
+  getMyPlaylists,
+  createPlaylist,
+  togglePlaylistVideo,
   getMediaUrl,
+  getCloudinaryVideoUrl,
   isVideoUrl,
 } from "../../services/api";
 
@@ -56,6 +65,14 @@ function VideoDetails() {
   const [isSaved, setIsSaved] = useState(false);
   const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState(null);
   const [deletingCommentId, setDeletingCommentId] = useState(null);
+  const [replyingToId, setReplyingToId] = useState(null);
+  const [replyText, setReplyText] = useState("");
+  const [quality, setQuality] = useState("auto");
+  const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
+  const [playlists, setPlaylists] = useState([]);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const videoRef = useRef(null);
+  const pendingSeekRef = useRef(null);
 
   useEffect(() => {
     if (!id) return;
@@ -135,6 +152,59 @@ function VideoDetails() {
       isMounted = false;
     };
   }, [id]);
+
+  // YouTube-style keyboard shortcuts on watch page
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) {
+        return;
+      }
+      const el = videoRef.current;
+      if (!el) return;
+
+      const key = e.key.toLowerCase();
+      if (e.code === "Space" || key === "k") {
+        e.preventDefault();
+        if (el.paused) el.play().catch(() => {});
+        else el.pause();
+      } else if (key === "m") {
+        el.muted = !el.muted;
+      } else if (key === "f") {
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        } else {
+          el.requestFullscreen?.().catch(() => {});
+        }
+      } else if (key === "j" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        el.currentTime = Math.max(0, el.currentTime - (key === "j" ? 10 : 5));
+      } else if (key === "l" || e.key === "ArrowRight") {
+        e.preventDefault();
+        el.currentTime = Math.min(el.duration || el.currentTime + 10, el.currentTime + (key === "l" ? 10 : 5));
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const topComments = useMemo(
+    () => comments.filter((c) => !c.parentId),
+    [comments]
+  );
+
+  const repliesByParent = useMemo(() => {
+    const map = {};
+    comments.forEach((c) => {
+      if (c.parentId) {
+        const key = String(c.parentId);
+        if (!map[key]) map[key] = [];
+        map[key].push(c);
+      }
+    });
+    return map;
+  }, [comments]);
 
   const requireAuth = (actionLabel) => {
     const token = localStorage.getItem("token");
@@ -226,7 +296,11 @@ function VideoDetails() {
       setDeletingCommentId(commentId);
       await deleteComment(commentId);
       setComments((prev) =>
-        prev.filter((c) => String(c._id || c.id) !== String(commentId))
+        prev.filter(
+          (c) =>
+            String(c._id || c.id) !== String(commentId) &&
+            String(c.parentId || "") !== String(commentId)
+        )
       );
       setConfirmDeleteCommentId(null);
       toast.success("Comment deleted");
@@ -236,6 +310,88 @@ function VideoDetails() {
     } finally {
       setDeletingCommentId(null);
     }
+  };
+
+  const handleLikeComment = async (commentId) => {
+    if (!requireAuth("like comments")) return;
+    try {
+      const res = await likeComment(commentId);
+      setComments((prev) =>
+        prev.map((c) =>
+          String(c._id || c.id) === String(commentId)
+            ? { ...c, likes: res.data?.likes || c.likes }
+            : c
+        )
+      );
+    } catch {
+      toast.error("Failed to like comment");
+    }
+  };
+
+  const handleReplySubmit = async (e, parentId) => {
+    e.preventDefault();
+    if (!requireAuth("reply")) return;
+    if (!replyText.trim()) return;
+    try {
+      const res = await addComment(id, replyText, parentId);
+      const newReply = res.data?.comment || res.data;
+      setComments((prev) => [newReply, ...prev]);
+      setReplyText("");
+      setReplyingToId(null);
+      toast.success("Reply posted!");
+    } catch {
+      toast.error("Failed to post reply");
+    }
+  };
+
+  const handleOpenPlaylists = async () => {
+    if (!requireAuth("save to playlists")) return;
+    setPlaylistModalOpen(true);
+    try {
+      const res = await getMyPlaylists();
+      setPlaylists(res.data?.playlists || []);
+    } catch {
+      toast.error("Failed to load playlists");
+    }
+  };
+
+  const handleTogglePlaylist = async (playlistId) => {
+    try {
+      const res = await togglePlaylistVideo(playlistId, id);
+      const updated = res.data?.playlist;
+      setPlaylists((prev) =>
+        prev.map((p) => (p._id === playlistId ? { ...p, videos: updated?.videos || p.videos } : p))
+      );
+      toast.success(res.data?.added ? "Added to playlist" : "Removed from playlist");
+    } catch {
+      toast.error("Failed to update playlist");
+    }
+  };
+
+  const handleCreatePlaylistInModal = async (e) => {
+    e.preventDefault();
+    if (!newPlaylistName.trim()) return;
+    try {
+      const res = await createPlaylist({ name: newPlaylistName.trim(), videoId: id });
+      const created = res.data?.playlist;
+      if (created) {
+        setPlaylists((prev) => [created, ...prev]);
+        setNewPlaylistName("");
+        toast.success(`Saved to "${created.name}"`);
+      }
+    } catch {
+      toast.error("Failed to create playlist");
+    }
+  };
+
+  const handleQualityChange = (nextQuality) => {
+    if (videoRef.current) {
+      pendingSeekRef.current = {
+        time: videoRef.current.currentTime || 0,
+        wasPlaying: !videoRef.current.paused,
+      };
+    }
+    setQuality(nextQuality);
   };
 
   const handleDelete = async () => {
@@ -312,13 +468,67 @@ function VideoDetails() {
               {/* VIDEO PLAYER */}
               <div className="video-wrapper">
                 <video
+                  ref={videoRef}
                   controls
                   autoPlay
                   playsInline
-                  src={getMediaUrl(video.videoUrl)}
+                  src={getCloudinaryVideoUrl(getMediaUrl(video.videoUrl), quality)}
+                  onLoadedMetadata={() => {
+                    if (pendingSeekRef.current && videoRef.current) {
+                      videoRef.current.currentTime = pendingSeekRef.current.time;
+                      if (pendingSeekRef.current.wasPlaying) {
+                        videoRef.current.play().catch(() => {});
+                      }
+                      pendingSeekRef.current = null;
+                    }
+                  }}
                   poster={!isVideoUrl(video.thumbnail) && video.thumbnail ? getMediaUrl(video.thumbnail) : undefined}
                   className="video-element"
                 />
+              </div>
+
+              {/* Player Controls Bar (Shortcuts + Quality) */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  marginTop: "10px",
+                  fontSize: "12px",
+                  color: "#888",
+                }}
+              >
+                <span>
+                  Shortcuts: <strong style={{ color: "#bbb" }}>Space/K</strong> Play •{" "}
+                  <strong style={{ color: "#bbb" }}>J/L</strong> ±10s •{" "}
+                  <strong style={{ color: "#bbb" }}>M</strong> Mute •{" "}
+                  <strong style={{ color: "#bbb" }}>F</strong> Fullscreen
+                </span>
+
+                {video.videoUrl?.includes("res.cloudinary.com/") && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span>Quality:</span>
+                    {["auto", "720p", "480p", "360p"].map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => handleQualityChange(q)}
+                        style={{
+                          padding: "3px 9px",
+                          borderRadius: "6px",
+                          fontSize: "11.5px",
+                          fontWeight: 600,
+                          background: quality === q ? "#f1f1f1" : "#222",
+                          color: quality === q ? "#0f0f0f" : "#ccc",
+                        }}
+                      >
+                        {q === "auto" ? "Auto" : q}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* VIDEO TITLE */}
@@ -359,6 +569,10 @@ function VideoDetails() {
 
                   <button onClick={handleWatchLater} className={`action-btn ${isSaved ? "active" : ""}`}>
                     <FaClock /> <span>{isSaved ? "Saved" : "Save"}</span>
+                  </button>
+
+                  <button onClick={handleOpenPlaylists} className="action-btn">
+                    <FaList /> <span>Playlist</span>
                   </button>
 
                   <button onClick={handleShare} className="action-btn">
@@ -406,10 +620,10 @@ function VideoDetails() {
                 </form>
 
                 <div className="comments-list">
-                  {comments.length === 0 ? (
+                  {topComments.length === 0 ? (
                     <p className="no-comments">No comments yet. Be the first to comment!</p>
                   ) : (
-                    comments.map((comment, index) => {
+                    topComments.map((comment, index) => {
                       const commentId = comment._id || comment.id;
                       const commentOwnerId =
                         typeof comment.userId === "object"
@@ -422,6 +636,12 @@ function VideoDetails() {
                       );
                       const isConfirming = confirmDeleteCommentId === commentId;
                       const isDeleting = deletingCommentId === commentId;
+                      const commentLikes = Array.isArray(comment.likes) ? comment.likes : [];
+                      const isCommentLiked = Boolean(
+                        currentUserId &&
+                        commentLikes.some((uid) => String(uid) === String(currentUserId))
+                      );
+                      const replies = repliesByParent[String(commentId)] || [];
 
                       return (
                         <div
@@ -482,6 +702,102 @@ function VideoDetails() {
                             </div>
 
                             <p className="comment-body">{comment.text}</p>
+
+                            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginTop: "8px" }}>
+                              <button
+                                type="button"
+                                onClick={() => handleLikeComment(commentId)}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  background: "transparent",
+                                  color: isCommentLiked ? "#3ea6ff" : "#aaa",
+                                  fontSize: "12px",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                <FaThumbsUp size={12} />
+                                <span>{commentLikes.length}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReplyingToId(replyingToId === commentId ? null : commentId)
+                                }
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  background: "transparent",
+                                  color: "#aaa",
+                                  fontSize: "12px",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                <FaReply size={11} /> Reply
+                              </button>
+                            </div>
+
+                            {replyingToId === commentId && (
+                              <form
+                                onSubmit={(e) => handleReplySubmit(e, commentId)}
+                                style={{ display: "flex", gap: "8px", marginTop: "10px" }}
+                              >
+                                <input
+                                  type="text"
+                                  value={replyText}
+                                  onChange={(e) => setReplyText(e.target.value)}
+                                  placeholder="Write a reply..."
+                                  className="comment-input"
+                                  style={{ fontSize: "13px", padding: "7px 2px" }}
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={!replyText.trim()}
+                                  className="comment-submit-btn"
+                                  style={{ padding: "6px 14px", fontSize: "12.5px" }}
+                                >
+                                  Reply
+                                </button>
+                              </form>
+                            )}
+
+                            {replies.length > 0 && (
+                              <div
+                                style={{
+                                  marginTop: "12px",
+                                  paddingLeft: "14px",
+                                  borderLeft: "2px solid rgba(255,255,255,0.1)",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "10px",
+                                }}
+                              >
+                                {replies.map((reply) => (
+                                  <div key={reply._id} style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                                    <img
+                                      src={reply.userId?.profilePic ? getMediaUrl(reply.userId.profilePic) : DEFAULT_PROFILE}
+                                      alt="user"
+                                      onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
+                                      style={{ width: "26px", height: "26px", borderRadius: "50%", objectFit: "cover" }}
+                                    />
+                                    <div style={{ flex: 1 }}>
+                                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                        <span className="comment-author" style={{ fontSize: "12.5px" }}>
+                                          @{reply.userId?.username || reply.userId?.fullName || "user"}
+                                        </span>
+                                        <span className="comment-time">
+                                          {reply.createdAt ? new Date(reply.createdAt).toLocaleDateString() : ""}
+                                        </span>
+                                      </div>
+                                      <p className="comment-body" style={{ fontSize: "13px" }}>{reply.text}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -537,6 +853,109 @@ function VideoDetails() {
           </div>
         </main>
       </div>
+
+      {playlistModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.78)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 3000,
+          }}
+        >
+          <div
+            style={{
+              width: "min(360px, 92vw)",
+              background: "#181818",
+              border: "1px solid rgba(255,255,255,0.12)",
+              borderRadius: "16px",
+              padding: "20px",
+              display: "grid",
+              gap: "14px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "#f1f1f1" }}>
+                Save to playlist
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPlaylistModalOpen(false)}
+                style={{ background: "transparent", color: "#aaa", padding: "4px" }}
+              >
+                <FaTimes size={14} />
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gap: "8px", maxHeight: "200px", overflowY: "auto" }}>
+              {playlists.length === 0 ? (
+                <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>
+                  No playlists yet. Create one below.
+                </p>
+              ) : (
+                playlists.map((pl) => {
+                  const hasVideo = (pl.videos || []).some(
+                    (v) => String(typeof v === "object" ? v._id : v) === String(id)
+                  );
+                  return (
+                    <label
+                      key={pl._id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        padding: "8px 10px",
+                        borderRadius: "10px",
+                        background: "rgba(255,255,255,0.04)",
+                        cursor: "pointer",
+                        fontSize: "13.5px",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={hasVideo}
+                        onChange={() => handleTogglePlaylist(pl._id)}
+                      />
+                      <span style={{ flex: 1 }}>{pl.name}</span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+
+            <form onSubmit={handleCreatePlaylistInModal} style={{ display: "flex", gap: "8px" }}>
+              <input
+                type="text"
+                value={newPlaylistName}
+                onChange={(e) => setNewPlaylistName(e.target.value)}
+                placeholder="New playlist name..."
+                style={{
+                  flex: 1,
+                  padding: "9px 12px",
+                  borderRadius: "10px",
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  background: "#121212",
+                  color: "#f1f1f1",
+                  fontSize: "13px",
+                  outline: "none",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!newPlaylistName.trim()}
+                className="yt-btn-primary"
+                style={{ padding: "8px 14px" }}
+              >
+                <FaPlus size={11} /> Add
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       <style>{`
         .video-details-layout {

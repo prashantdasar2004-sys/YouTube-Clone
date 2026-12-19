@@ -12,20 +12,21 @@ const {
 } = require("./auth.controller");
 
 const protect = require("../../middlewares/auth.middleware");
+const { otpLimiter, authLimiter } = require("../../middlewares/rateLimit.middleware");
 
 // ====================
 // PUBLIC ROUTES
 // ====================
 
 // OTP Verification
-router.post("/send-otp", sendOtp);
-router.post("/verify-otp", verifyOtp);
+router.post("/send-otp", otpLimiter, sendOtp);
+router.post("/verify-otp", otpLimiter, verifyOtp);
 
 // Signup
-router.post("/signup", signup);
+router.post("/signup", authLimiter, signup);
 
 // Login
-router.post("/login", login);
+router.post("/login", authLimiter, login);
 
 // Google / GitHub OAuth
 router.post("/oauth", oauthLogin);

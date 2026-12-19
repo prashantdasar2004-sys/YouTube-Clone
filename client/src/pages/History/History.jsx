@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaClock } from "react-icons/fa";
+import toast from "react-hot-toast";
+import { FaClock, FaTimes, FaTrash } from "react-icons/fa";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
 import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
-import { getHistory } from "../../services/api";
+import { clearHistory, getHistory, removeFromHistory } from "../../services/api";
 
 function History() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -35,6 +37,31 @@ function History() {
     };
   }, []);
 
+  const handleRemoveItem = async (videoId) => {
+    try {
+      await removeFromHistory(videoId);
+      setHistory((prev) =>
+        prev.filter((item) => String(item.videoId?._id) !== String(videoId))
+      );
+      toast.success("Removed from watch history");
+    } catch {
+      toast.error("Failed to remove item");
+    }
+  };
+
+  const handleClearAll = async () => {
+    try {
+      setClearing(true);
+      await clearHistory();
+      setHistory([]);
+      toast.success("Watch history cleared");
+    } catch {
+      toast.error("Failed to clear watch history");
+    } finally {
+      setClearing(false);
+    }
+  };
+
   return (
     <>
       <Navbar />
@@ -52,7 +79,21 @@ function History() {
                 <p className="yt-page-subtitle">Videos you&apos;ve recently watched</p>
               </div>
             </div>
-            {!loading && <span className="yt-count-badge">{history.length} videos</span>}
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              {!loading && <span className="yt-count-badge">{history.length} videos</span>}
+              {!loading && history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  disabled={clearing}
+                  className="yt-btn-secondary"
+                  style={{ color: "#ff6b6b" }}
+                >
+                  <FaTrash size={12} />
+                  {clearing ? "Clearing..." : "Clear history"}
+                </button>
+              )}
+            </div>
           </div>
 
           {loading ? (
@@ -75,7 +116,32 @@ function History() {
           ) : (
             <div className="yt-grid">
               {history.map((item) => (
-                <VideoCard key={item._id || item.videoId._id} video={item.videoId} />
+                <div key={item._id || item.videoId._id} style={{ position: "relative" }}>
+                  <VideoCard video={item.videoId} />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(item.videoId._id)}
+                    title="Remove from watch history"
+                    aria-label="Remove from watch history"
+                    style={{
+                      position: "absolute",
+                      top: "8px",
+                      left: "8px",
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "50%",
+                      background: "rgba(0, 0, 0, 0.78)",
+                      color: "#fff",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      zIndex: 3,
+                    }}
+                  >
+                    <FaTimes size={12} />
+                  </button>
+                </div>
               ))}
             </div>
           )}
