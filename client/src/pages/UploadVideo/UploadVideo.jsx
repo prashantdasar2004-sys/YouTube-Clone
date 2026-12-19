@@ -1,5 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  FaCheckCircle,
+  FaCloudUploadAlt,
+  FaFilm,
+  FaImage,
+  FaPlay,
+} from "react-icons/fa";
 import toast from "react-hot-toast";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
@@ -19,11 +26,18 @@ function UploadVideo() {
   const [category, setCategory] = useState("All");
 
   const categories = [
-    "All", "Music", "Gaming", "News", "Movies", 
-    "Coding", "React", "JavaScript", "Technology", "Sports",
+    "All",
+    "Music",
+    "Gaming",
+    "News",
+    "Movies",
+    "Coding",
+    "React",
+    "JavaScript",
+    "Technology",
+    "Sports",
   ];
 
-  // Redirect to login if user is not authenticated
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -32,7 +46,6 @@ function UploadVideo() {
     }
   }, [navigate]);
 
-  // Clean up memory when component unmounts or preview changes
   useEffect(() => {
     return () => {
       if (thumbnailPreview) URL.revokeObjectURL(thumbnailPreview);
@@ -73,11 +86,18 @@ function UploadVideo() {
         }
       });
 
-      toast.success(type === "short" ? "Short uploaded successfully!" : "Video uploaded successfully!");
+      toast.success(
+        type === "short"
+          ? "Short uploaded successfully!"
+          : "Video uploaded successfully!"
+      );
       navigate(type === "short" ? "/shorts" : "/");
     } catch (error) {
       console.error("Upload Error:", error);
-      const serverMsg = error.response?.data?.message || error.message || "Upload failed. Please try again.";
+      const serverMsg =
+        error.response?.data?.message ||
+        error.message ||
+        "Upload failed. Please try again.";
       toast.error(serverMsg);
 
       if (error.response?.status === 401) {
@@ -91,79 +111,120 @@ function UploadVideo() {
     }
   };
 
-
   return (
     <>
       <Navbar />
-      <div className="upload-page-container">
+      <div className="yt-shell">
         <Sidebar />
 
-        <main className="upload-main-content">
-          <div className="upload-card">
-            <h1 className="upload-title">
-              Upload Content
-            </h1>
-            <p className="upload-subtitle">
-              Upload a video or short to your channel
-            </p>
+        <main className="yt-main yt-upload-main">
+          <div className="yt-upload-card">
+            <div className="yt-upload-head">
+              <div className="yt-page-icon">
+                <FaCloudUploadAlt size={20} />
+              </div>
+              <div>
+                <h1 className="yt-page-title">Upload Content</h1>
+                <p className="yt-page-subtitle">
+                  Publish a regular 16:9 video or a vertical Short to your channel
+                </p>
+              </div>
+            </div>
 
+            <form onSubmit={handleUpload} className="yt-upload-form">
+              {/* Type Switcher */}
+              <div>
+                <label className="yt-field-label">Content Type</label>
+                <div className="yt-type-toggle">
+                  <button
+                    type="button"
+                    onClick={() => setType("video")}
+                    className={`yt-type-btn ${type === "video" ? "active" : ""}`}
+                  >
+                    <FaFilm size={14} /> Video (16:9)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setType("short")}
+                    className={`yt-type-btn ${type === "short" ? "active" : ""}`}
+                  >
+                    <FaPlay size={12} /> Short (Vertical)
+                  </button>
+                </div>
+              </div>
 
-            <form onSubmit={handleUpload}>
-              <label style={labelStyle}>Content Type</label>
-              <select value={type} onChange={(e) => setType(e.target.value)} style={inputStyle}>
-                <option value="video">Video</option>
-                <option value="short">Short</option>
-              </select>
+              {/* Category */}
+              <div>
+                <label className="yt-field-label">Category</label>
+                <div className="yt-cat-pills">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`yt-cat-pill ${category === cat ? "active" : ""}`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              <label style={labelStyle}>Category</label>
-              <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
+              {/* Title */}
+              <div>
+                <label className="yt-field-label">Title</label>
+                <input
+                  type="text"
+                  placeholder="Give your video a catchy title..."
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="yt-field-input"
+                />
+              </div>
 
-              <label style={labelStyle}>Title</label>
-              <input
-                type="text"
-                placeholder="Enter title..."
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                style={inputStyle}
-              />
+              {/* Description */}
+              <div>
+                <label className="yt-field-label">Description</label>
+                <textarea
+                  rows="4"
+                  placeholder="Tell viewers what your video is about..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="yt-field-input"
+                  style={{ resize: "vertical" }}
+                />
+              </div>
 
-              <label style={labelStyle}>Description</label>
-              <textarea
-                rows="5"
-                placeholder="Enter description..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                style={{ ...inputStyle, resize: "none" }}
-              />
-
-              <div style={{ display: "flex", gap: "20px", marginTop: "30px", flexWrap: "wrap" }}>
-                {/* VIDEO UPLOAD */}
-                <div style={uploadBox}>
-                  <h3 style={{ marginBottom: "15px", fontSize: "16px" }}>Upload Video</h3>
+              {/* Dropzones */}
+              <div className="yt-dropzone-grid">
+                <label className="yt-dropzone">
                   <input
+                    hidden
                     type="file"
                     accept="video/*"
                     required
                     onChange={(e) => setVideo(e.target.files[0])}
-                    style={{ fontSize: "14px" }}
                   />
+                  <div className="yt-dropzone-icon">
+                    <FaCloudUploadAlt size={26} />
+                  </div>
+                  <div className="yt-dropzone-title">
+                    {video ? "Change Video File" : "Select Video File"}
+                  </div>
+                  <div className="yt-dropzone-hint">MP4, WebM, MOV up to 1GB</div>
                   {video && (
-                    <div style={fileSelectedStyle}>
-                      ✅ Selected: <br /> {video.name}
+                    <div className="yt-file-badge">
+                      <FaCheckCircle color="#22c55e" />
+                      <span>{video.name}</span>
                     </div>
                   )}
-                </div>
+                </label>
 
-                {/* THUMBNAIL UPLOAD (Only for Videos) */}
                 {type === "video" && (
-                  <div style={uploadBox}>
-                    <h3 style={{ marginBottom: "15px", fontSize: "16px" }}>Upload Thumbnail</h3>
+                  <label className="yt-dropzone">
                     <input
+                      hidden
                       type="file"
                       accept="image/*"
                       onChange={(e) => {
@@ -173,33 +234,40 @@ function UploadVideo() {
                           setThumbnailPreview(URL.createObjectURL(file));
                         }
                       }}
-                      style={{ fontSize: "14px" }}
                     />
-                    {thumbnailPreview && (
+                    {thumbnailPreview ? (
                       <img
                         src={thumbnailPreview}
-                        alt="preview"
-                        style={{ width: "100%", height: "170px", objectFit: "cover", borderRadius: "12px", marginTop: "12px" }}
+                        alt="Thumbnail preview"
+                        className="yt-thumb-preview"
                       />
+                    ) : (
+                      <>
+                        <div className="yt-dropzone-icon">
+                          <FaImage size={24} />
+                        </div>
+                        <div className="yt-dropzone-title">Upload Thumbnail</div>
+                        <div className="yt-dropzone-hint">Optional 16:9 JPG or PNG</div>
+                      </>
                     )}
-                  </div>
+                  </label>
                 )}
               </div>
 
               {loading && (
-                <div style={{ marginTop: "24px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#ccc", marginBottom: "8px" }}>
-                    <span>{uploadProgress < 100 ? "Uploading file..." : "Saving video..."}</span>
+                <div className="yt-progress-box">
+                  <div className="yt-progress-labels">
+                    <span>
+                      {uploadProgress < 100
+                        ? "Uploading to cloud..."
+                        : "Processing & saving..."}
+                    </span>
                     <span>{uploadProgress}%</span>
                   </div>
-                  <div style={{ width: "100%", height: "8px", background: "#2b2b2b", borderRadius: "999px", overflow: "hidden" }}>
+                  <div className="yt-progress-track">
                     <div
-                      style={{
-                        width: `${uploadProgress}%`,
-                        height: "100%",
-                        background: "#ff0000",
-                        transition: "width 0.2s ease",
-                      }}
+                      className="yt-progress-fill"
+                      style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
                 </div>
@@ -208,25 +276,13 @@ function UploadVideo() {
               <button
                 type="submit"
                 disabled={loading}
-                style={{
-                  width: "100%",
-                  marginTop: loading ? "16px" : "35px",
-                  background: loading ? "#555" : "#ff0000",
-                  color: "#fff",
-                  border: "none",
-                  padding: "18px",
-                  borderRadius: "14px",
-                  fontSize: "18px",
-                  fontWeight: "bold",
-                  cursor: loading ? "not-allowed" : "pointer",
-                  transition: "0.2s",
-                }}
+                className="yt-btn-accent yt-upload-submit"
               >
                 {loading
                   ? uploadProgress < 100
                     ? `Uploading... ${uploadProgress}%`
                     : "Finalizing..."
-                  : `Upload ${type === "short" ? "Short" : "Video"}`}
+                  : `Publish ${type === "short" ? "Short" : "Video"}`}
               </button>
             </form>
           </div>
@@ -234,73 +290,227 @@ function UploadVideo() {
       </div>
 
       <style>{`
-        .upload-page-container {
-          display: flex;
-          background: #0f0f0f;
-          min-height: 100vh;
-          color: #fff;
-          width: 100%;
-          box-sizing: border-border-box;
-        }
-
-        .upload-main-content {
-          flex: 1;
-          margin-left: 220px;
-          padding: 100px 25px 40px;
+        .yt-upload-main {
           display: flex;
           justify-content: center;
-          width: calc(100% - 220px);
-          box-sizing: border-box;
-          transition: all 0.3s ease;
+          align-items: flex-start;
         }
 
-        .upload-card {
+        .yt-upload-card {
           width: 100%;
-          max-width: 900px;
+          max-width: 820px;
           background: #181818;
-          border-radius: 24px;
-          padding: 35px;
-          border: 1px solid #272727;
-          box-shadow: 0 0 25px rgba(0,0,0,0.4);
-          box-sizing: border-box;
+          border-radius: 20px;
+          padding: 32px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
         }
 
-        .upload-title {
-          color: #fff;
-          font-size: 32px;
-          margin-bottom: 10px;
-          font-weight: 700;
+        .yt-upload-head {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 28px;
+          padding-bottom: 20px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
         }
 
-        .upload-subtitle {
-          color: #aaa;
-          margin-bottom: 30px;
+        .yt-upload-form {
+          display: flex;
+          flex-direction: column;
+          gap: 22px;
+        }
+
+        .yt-field-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: #d4d4d4;
+          margin-bottom: 8px;
+        }
+
+        .yt-field-input {
+          width: 100%;
+          padding: 12px 14px;
+          background: #121212;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 12px;
+          color: #f1f1f1;
+          font-size: 14px;
+          transition: border-color 0.18s ease;
+        }
+
+        .yt-field-input:focus {
+          border-color: #3ea6ff;
+        }
+
+        .yt-field-input::placeholder {
+          color: #6f6f6f;
+        }
+
+        .yt-type-toggle {
+          display: inline-grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px;
+          background: #121212;
+          padding: 5px;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .yt-type-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 9px 18px;
+          border-radius: 9px;
+          background: transparent;
+          color: #aaaaaa;
+          font-size: 13.5px;
+          font-weight: 600;
+        }
+
+        .yt-type-btn.active {
+          background: #272727;
+          color: #f1f1f1;
+        }
+
+        .yt-cat-pills {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .yt-cat-pill {
+          padding: 6px 13px;
+          border-radius: 8px;
+          background: #222222;
+          color: #cccccc;
+          font-size: 13px;
+          font-weight: 500;
+        }
+
+        .yt-cat-pill:hover {
+          background: #2e2e2e;
+        }
+
+        .yt-cat-pill.active {
+          background: #f1f1f1;
+          color: #0f0f0f;
+          font-weight: 600;
+        }
+
+        .yt-dropzone-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+          gap: 16px;
+        }
+
+        .yt-dropzone {
+          border: 1.5px dashed rgba(255, 255, 255, 0.18);
+          border-radius: 16px;
+          background: #141414;
+          padding: 24px 16px;
+          min-height: 170px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          gap: 8px;
+          cursor: pointer;
+          transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .yt-dropzone:hover {
+          border-color: #ff3b5c;
+          background: rgba(255, 0, 51, 0.04);
+        }
+
+        .yt-dropzone-icon {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          background: #222222;
+          color: #f1f1f1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .yt-dropzone-title {
+          font-size: 14px;
+          font-weight: 600;
+          color: #f1f1f1;
+        }
+
+        .yt-dropzone-hint {
+          font-size: 12px;
+          color: #888888;
+        }
+
+        .yt-file-badge {
+          margin-top: 6px;
+          padding: 6px 12px;
+          border-radius: 999px;
+          background: rgba(34, 197, 94, 0.12);
+          border: 1px solid rgba(34, 197, 94, 0.3);
+          color: #d1fae5;
+          font-size: 12px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          max-width: 100%;
+          word-break: break-all;
+        }
+
+        .yt-thumb-preview {
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          object-fit: cover;
+          border-radius: 10px;
+        }
+
+        .yt-progress-box {
+          padding: 14px 16px;
+          border-radius: 12px;
+          background: #121212;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .yt-progress-labels {
+          display: flex;
+          justify-content: space-between;
+          font-size: 13px;
+          color: #d4d4d4;
+          margin-bottom: 8px;
+        }
+
+        .yt-progress-track {
+          width: 100%;
+          height: 8px;
+          background: #272727;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+
+        .yt-progress-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #ff0033, #ff4d6d);
+          transition: width 0.2s ease;
+        }
+
+        .yt-upload-submit {
+          width: 100%;
+          padding: 14px 20px;
           font-size: 15px;
+          border-radius: 12px;
         }
 
-        @media (max-width: 768px) {
-          .upload-main-content {
-            margin-left: 80px;
-            width: calc(100% - 80px);
-            padding: 85px 15px 30px;
-          }
-          .upload-card {
+        @media (max-width: 640px) {
+          .yt-upload-card {
             padding: 20px;
-            border-radius: 16px;
-          }
-          .upload-title {
-            font-size: 24px;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .upload-main-content {
-            margin-left: 0;
-            width: 100%;
-            padding: 80px 10px 20px;
-          }
-          .upload-card {
-            padding: 16px;
           }
         }
       `}</style>
@@ -308,10 +518,4 @@ function UploadVideo() {
   );
 }
 
-const labelStyle = { color: "#fff", fontSize: "15px", fontWeight: "600", marginBottom: "8px", display: "block" };
-const inputStyle = { width: "100%", padding: "15px", background: "#272727", border: "1px solid #333", borderRadius: "14px", color: "#fff", marginBottom: "25px", outline: "none", boxSizing: "border-box" };
-const uploadBox = { flex: 1, minWidth: "240px", background: "#222", border: "1px dashed #444", borderRadius: "18px", padding: "20px", color: "#fff", boxSizing: "border-box" };
-const fileSelectedStyle = { marginTop: "15px", padding: "12px", borderRadius: "12px", background: "#2b2b2b", color: "#ddd", fontSize: "14px", wordBreak: "break-word" };
-
 export default UploadVideo;
-

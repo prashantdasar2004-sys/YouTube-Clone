@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FaYoutube } from 'react-icons/fa';
 import axios from 'axios';
 
 const ForgotPassword = () => {
@@ -31,19 +32,32 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center py-12 px-4">
-      <div className="max-w-md w-full bg-gray-800 rounded-lg shadow-lg p-8">
-        <h2 className="text-2xl font-bold text-white mb-2">Reset Password</h2>
-        <p className="text-gray-400 mb-6">Enter your email to receive a password reset link</p>
+    <div
+      className="min-h-screen flex items-center justify-center py-12 px-4"
+      style={{
+        background:
+          'radial-gradient(circle at top, rgba(255, 0, 51, 0.14), transparent 45%), #0f0f0f',
+      }}
+    >
+      <div className="max-w-md w-full bg-[#181818] border border-white/10 rounded-3xl shadow-2xl p-8 text-neutral-100">
+        <Link to="/" className="flex items-center justify-center gap-2 mb-5">
+          <FaYoutube color="#ff0033" size={32} />
+          <span className="text-xl font-bold tracking-tight text-white">YouTube</span>
+        </Link>
+
+        <h2 className="text-2xl font-bold text-white text-center mb-1.5">Reset Password</h2>
+        <p className="text-neutral-400 text-sm text-center mb-6">
+          Enter your email to receive a password reset link
+        </p>
 
         {error && (
-          <div className="mb-4 p-4 bg-red-500 bg-opacity-20 border border-red-500 rounded text-red-200">
+          <div className="mb-4 p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-red-300 text-sm">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mb-4 p-4 bg-green-500 bg-opacity-20 border border-green-500 rounded text-green-200">
+          <div className="mb-4 p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-300 text-sm">
             Check your email for password reset instructions!
           </div>
         )}
@@ -54,21 +68,21 @@ const ForgotPassword = () => {
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-red-500"
+            className="w-full px-4 py-3 bg-[#121212] text-white placeholder-neutral-500 rounded-xl border border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm"
             required
           />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-red-600 text-white py-2 rounded font-semibold hover:bg-red-700 disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-[#ff0033] to-[#cc0029] text-white py-3 rounded-xl font-semibold hover:brightness-110 disabled:opacity-50 transition"
           >
             {loading ? 'Sending...' : 'Send Reset Link'}
           </button>
 
-          <p className="text-center text-gray-400 text-sm">
-            <Link to="/login" className="text-red-600 hover:underline">
-              Back to Login
+          <p className="text-center text-neutral-400 text-sm pt-1">
+            <Link to="/login" className="text-sky-400 font-semibold hover:underline">
+              Back to Sign In
             </Link>
           </p>
         </form>

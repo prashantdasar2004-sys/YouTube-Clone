@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaBookmark } from "react-icons/fa";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
+import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
 import { getWatchLater } from "../../services/api";
 
 function WatchLater() {
@@ -21,9 +24,7 @@ function WatchLater() {
       } catch (error) {
         console.error("Error fetching watch later videos:", error);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -37,53 +38,48 @@ function WatchLater() {
   return (
     <>
       <Navbar />
-
-      <div
-        style={{
-          display: "flex",
-          background: "#0f0f0f",
-          minHeight: "100vh",
-          color: "#fff",
-        }}
-      >
+      <div className="yt-shell">
         <Sidebar />
 
-        <div
-          style={{
-            flex: 1,
-            // Fixed the responsiveness bug: use a stable margin
-            marginLeft: "240px", 
-            padding: "95px 30px",
-          }}
-        >
-          <h1 style={{ fontSize: "32px", marginBottom: "20px" }}>
-            ⏰ Watch Later
-          </h1>
+        <main className="yt-main">
+          <div className="yt-page-header">
+            <div className="yt-page-title-group">
+              <div className="yt-page-icon">
+                <FaBookmark />
+              </div>
+              <div>
+                <h1 className="yt-page-title">Watch Later</h1>
+                <p className="yt-page-subtitle">Videos you bookmarked to watch anytime</p>
+              </div>
+            </div>
+            {!loading && <span className="yt-count-badge">{videos.length} saved</span>}
+          </div>
 
           {loading ? (
-            <div style={{ color: "#aaa", marginTop: "40px" }}>
-              <h2>Loading your saved videos...</h2>
-            </div>
+            <SkeletonGrid count={6} />
           ) : videos.length === 0 ? (
-            <div style={{ textAlign: "center", marginTop: "100px" }}>
-              <h2 style={{ color: "#fff" }}>No videos saved 😕</h2>
-              <p style={{ color: "#aaa" }}>Videos you save for later will appear here.</p>
+            <div className="yt-empty-card">
+              <div className="yt-empty-icon">
+                <FaBookmark />
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
+                No videos saved yet
+              </h2>
+              <p style={{ margin: 0, color: "#aaaaaa" }}>
+                Open any video and click Save to add it to Watch Later.
+              </p>
+              <Link to="/" className="yt-btn-primary" style={{ marginTop: "6px" }}>
+                Discover Videos
+              </Link>
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-                gap: "25px",
-                marginTop: "30px",
-              }}
-            >
+            <div className="yt-grid">
               {videos.map((video) => (
                 <VideoCard key={video._id} video={video} />
               ))}
             </div>
           )}
-        </div>
+        </main>
       </div>
     </>
   );

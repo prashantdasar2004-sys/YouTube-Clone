@@ -75,26 +75,22 @@ const LoadingFallback = () => (
       alignItems: "center",
       height: "100vh",
       background: "#0f0f0f",
-      color: "#fff",
+      color: "#f1f1f1",
       flexDirection: "column",
-      gap: "20px",
+      gap: "16px",
     }}
   >
     <div
       style={{
-        animation: "spin 1s linear infinite",
-        fontSize: "40px",
+        width: "40px",
+        height: "40px",
+        border: "3px solid rgba(255,255,255,0.12)",
+        borderTopColor: "#ff0033",
+        borderRadius: "50%",
+        animation: "spin 0.8s linear infinite",
       }}
-    >
-      ⏳
-    </div>
-    <p style={{ fontSize: "16px" }}>Loading...</p>
-    <style>{`
-      @keyframes spin {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-      }
-    `}</style>
+    />
+    <p style={{ fontSize: "14px", color: "#aaaaaa", margin: 0 }}>Loading...</p>
   </div>
 );
 

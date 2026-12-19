@@ -462,13 +462,18 @@ function Shorts() {
 
         .shorts-main-content {
           flex: 1;
-          margin-left: 220px;
-          height: calc(100vh - 60px);
-          margin-top: 60px;
+          margin-left: var(--yt-sidebar-w);
+          height: calc(100vh - 56px);
+          margin-top: 56px;
           overflow: hidden;
           display: flex;
           justify-content: center;
           position: relative;
+          transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.yt-sidebar-collapsed .shorts-main-content {
+          margin-left: var(--yt-sidebar-mini-w);
         }
 
         .shorts-feed {
@@ -793,18 +798,21 @@ function Shorts() {
           100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
         }
 
-        @media (max-width: 768px) {
-          .shorts-main-content {
-            margin-left: 80px;
-          }
-          .shorts-comments-drawer {
-            width: 100%;
+        @media (max-width: 1024px) {
+          .shorts-main-content,
+          body.yt-sidebar-collapsed .shorts-main-content {
+            margin-left: var(--yt-sidebar-mini-w);
           }
         }
 
-        @media (max-width: 480px) {
-          .shorts-main-content {
+        @media (max-width: 768px) {
+          .shorts-main-content,
+          body.yt-sidebar-collapsed .shorts-main-content {
             margin-left: 0;
+            height: calc(100vh - 114px);
+          }
+          .shorts-comments-drawer {
+            width: 100%;
           }
         }
       `}</style>

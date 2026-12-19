@@ -305,7 +305,7 @@ function VideoDetails() {
       <div className="video-details-layout">
         <Sidebar />
 
-        <main className="video-details-main">
+        <main className="yt-main video-details-main">
           <div className="video-player-container">
             {/* Main Video & Content Column */}
             <div className="left-content">
@@ -543,23 +543,18 @@ function VideoDetails() {
           display: flex;
           background: #0f0f0f;
           min-height: 100vh;
-          color: #fff;
+          color: #f1f1f1;
           width: 100%;
         }
 
         .video-details-main {
-          flex: 1;
-          margin-left: 220px;
-          padding: 85px 25px 40px;
-          width: calc(100% - 220px);
-          box-sizing: border-box;
-          transition: all 0.3s ease;
+          padding-top: 76px;
         }
 
         .video-player-container {
           display: flex;
-          gap: 25px;
-          max-width: 1350px;
+          gap: 24px;
+          max-width: 1440px;
           margin: 0 auto;
         }
 
@@ -570,11 +565,12 @@ function VideoDetails() {
 
         .video-wrapper {
           width: 100%;
-          border-radius: 18px;
+          border-radius: 14px;
           overflow: hidden;
           background: #000;
           aspect-ratio: 16 / 9;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+          box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+          border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .video-element {
@@ -585,11 +581,12 @@ function VideoDetails() {
         }
 
         .video-title {
-          font-size: 22px;
+          font-size: 20px;
           font-weight: 700;
-          margin: 18px 0 14px;
-          color: #fff;
-          line-height: 1.3;
+          margin: 16px 0 12px;
+          color: #f1f1f1;
+          line-height: 1.35;
+          letter-spacing: -0.2px;
         }
 
         .channel-action-row {
@@ -597,14 +594,15 @@ function VideoDetails() {
           justify-content: space-between;
           align-items: center;
           flex-wrap: wrap;
-          gap: 15px;
-          padding-bottom: 16px;
+          gap: 14px;
+          padding-bottom: 14px;
         }
 
         .channel-info {
           display: flex;
           align-items: center;
-          gap: 15px;
+          gap: 16px;
+          flex-wrap: wrap;
         }
 
         .channel-link {
@@ -612,83 +610,103 @@ function VideoDetails() {
           align-items: center;
           gap: 12px;
           text-decoration: none;
-          color: #fff;
+          color: #f1f1f1;
         }
 
         .channel-avatar {
-          width: 44px;
-          height: 44px;
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
           object-fit: cover;
+          border: 1px solid rgba(255, 255, 255, 0.14);
         }
 
         .channel-name {
           margin: 0;
-          font-size: 16px;
+          font-size: 15.5px;
           font-weight: 600;
         }
 
         .sub-count {
-          margin: 2px 0 0;
-          font-size: 13px;
-          color: #aaa;
+          margin: 1px 0 0;
+          font-size: 12px;
+          color: #aaaaaa;
         }
 
         .subscribe-btn {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 6px;
-          background: #ff0000;
-          color: #fff;
+          background: #f1f1f1;
+          color: #0f0f0f;
           border: none;
-          padding: 10px 20px;
+          padding: 9px 18px;
           border-radius: 999px;
           font-weight: 600;
           cursor: pointer;
-          font-size: 14px;
-          transition: 0.2s;
+          font-size: 13.5px;
+          transition: 0.18s;
+        }
+
+        .subscribe-btn:hover {
+          background: #d9d9d9;
         }
 
         .subscribe-btn.subscribed {
           background: #272727;
-          color: #aaa;
+          color: #f1f1f1;
+        }
+
+        .subscribe-btn.subscribed:hover {
+          background: #3a3a3a;
         }
 
         .action-buttons {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
+          flex-wrap: wrap;
         }
 
         .action-btn {
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
           background: #272727;
-          color: #fff;
+          color: #f1f1f1;
           border: none;
-          padding: 10px 18px;
+          padding: 9px 16px;
           border-radius: 999px;
           cursor: pointer;
-          font-size: 14px;
-          font-weight: 500;
-          transition: 0.2s;
+          font-size: 13.5px;
+          font-weight: 600;
+          transition: 0.18s;
+        }
+
+        .action-btn:hover {
+          background: #3a3a3a;
         }
 
         .action-btn.active {
-          background: #ff0000;
+          background: #f1f1f1;
+          color: #0f0f0f;
         }
 
         .action-btn.delete-btn {
-          background: #cc0000;
+          background: rgba(255, 59, 48, 0.15);
+          color: #ff6b6b;
+          border: 1px solid rgba(255, 59, 48, 0.35);
+        }
+
+        .action-btn.delete-btn:hover {
+          background: rgba(255, 59, 48, 0.28);
         }
 
         .description-card {
-          background: #222;
-          padding: 16px;
-          border-radius: 14px;
-          margin-top: 15px;
-          border: 1px solid #2a2a2a;
+          background: rgba(255, 255, 255, 0.06);
+          padding: 14px 16px;
+          border-radius: 12px;
+          margin-top: 12px;
         }
 
         .views-date-row {
@@ -981,22 +999,7 @@ function VideoDetails() {
           }
           .right-sidebar {
             width: 100%;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .video-details-main {
-            margin-left: 80px;
-            width: calc(100% - 80px);
-            padding: 75px 15px 30px;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .video-details-main {
-            margin-left: 0;
-            width: 100%;
-            padding: 70px 10px 20px;
+            min-width: 0;
           }
         }
       `}</style>

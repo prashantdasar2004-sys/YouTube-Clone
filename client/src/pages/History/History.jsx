@@ -1,118 +1,10 @@
-//                           "0.3s",
-//                       }}
-//                     >
-//                       {/* Thumbnail */}
-//                       {item
-//                         .videoId
-//                         ?.thumbnail ? (
-//                         <img
-//                           src={
-//                             item
-//                               .videoId
-//                               ?.thumbnail
-//                           }
-//                           alt="thumbnail"
-//                           style={{
-//                             width:
-//                               "100%",
-//                             height:
-//                               "220px",
-//                             objectFit:
-//                               "cover",
-//                           }}
-//                         />
-//                       ) : (
-//                         <video
-//                           muted
-//                           style={{
-//                             width:
-//                               "100%",
-//                             height:
-//                               "220px",
-//                             objectFit:
-//                               "cover",
-//                           }}
-//                         >
-//                           <source
-//                             src={
-//                               item
-//                                 .videoId
-//                                 ?.videoUrl
-//                             }
-//                             type="video/mp4"
-//                           />
-//                         </video>
-//                       )}
-
-//                       {/* Details */}
-//                       <div
-//                         style={{
-//                           padding:
-//                             "15px",
-//                         }}
-//                       >
-//                         <h3
-//                           style={{
-//                             margin:
-//                               "0 0 10px",
-//                           }}
-//                         >
-//                           {
-//                             item
-//                               .videoId
-//                               ?.title
-//                           }
-//                         </h3>
-
-//                         <p
-//                           style={{
-//                             color:
-//                               "#606060",
-//                             margin:
-//                               "6px 0",
-//                           }}
-//                         >
-//                           👁️{" "}
-//                           {
-//                             item
-//                               .videoId
-//                               ?.views
-//                           }{" "}
-//                           views
-//                         </p>
-
-//                         <p
-//                           style={{
-//                             color:
-//                               "gray",
-//                             fontSize:
-//                               "14px",
-//                           }}
-//                         >
-//                           Watched
-//                           recently
-//                         </p>
-//                       </div>
-//                     </div>
-//                   </Link>
-//                 )
-//               )}
-//             </div>
-//           )}
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-
-// export default
-// History;
-
-
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaClock } from "react-icons/fa";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
+import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
 import { getHistory } from "../../services/api";
 
 function History() {
@@ -127,14 +19,12 @@ function History() {
         setLoading(true);
         const res = await getHistory();
         if (isMounted) {
-          setHistory(res.data || []);
+          setHistory((res.data || []).filter((item) => item?.videoId));
         }
       } catch (error) {
         console.error("Error fetching history:", error);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -148,55 +38,48 @@ function History() {
   return (
     <>
       <Navbar />
-
-      <div
-        style={{
-          display: "flex",
-          background: "#0f0f0f", // Changed to Dark Mode to match Channel page
-          minHeight: "100vh",
-          color: "#fff",
-        }}
-      >
+      <div className="yt-shell">
         <Sidebar />
 
-        <div
-          style={{
-            flex: 1,
-            // Recommended: Use a CSS class instead of window.innerWidth
-            marginLeft: "240px", 
-            padding: "95px 30px", // Increased top padding to clear Navbar
-          }}
-        >
-          <h1 style={{ marginBottom: "25px", fontSize: "32px" }}>
-            Watch History
-          </h1>
+        <main className="yt-main">
+          <div className="yt-page-header">
+            <div className="yt-page-title-group">
+              <div className="yt-page-icon">
+                <FaClock />
+              </div>
+              <div>
+                <h1 className="yt-page-title">Watch History</h1>
+                <p className="yt-page-subtitle">Videos you&apos;ve recently watched</p>
+              </div>
+            </div>
+            {!loading && <span className="yt-count-badge">{history.length} videos</span>}
+          </div>
 
           {loading ? (
-            <h2 style={{ color: "#fff" }}>Loading...</h2>
+            <SkeletonGrid count={6} />
           ) : history.length === 0 ? (
-            <div style={{ textAlign: "center", marginTop: "100px" }}>
-              <h2 style={{ color: "#fff" }}>No watch history yet 😕</h2>
-              <p style={{ color: "#aaa" }}>Watch videos and they will appear here.</p>
+            <div className="yt-empty-card">
+              <div className="yt-empty-icon">
+                <FaClock />
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
+                Your watch history is empty
+              </h2>
+              <p style={{ margin: 0, color: "#aaaaaa" }}>
+                Videos you watch will automatically appear here.
+              </p>
+              <Link to="/" className="yt-btn-primary" style={{ marginTop: "6px" }}>
+                Start Watching
+              </Link>
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-                gap: "25px",
-              }}
-            >
-              {history.map((item) => {
-                // Safety check: skip rendering if there is no videoId
-                if (!item.videoId) return null;
-
-                return (
-                  <VideoCard key={item._id || item.videoId._id} video={item.videoId} />
-                );
-              })}
+            <div className="yt-grid">
+              {history.map((item) => (
+                <VideoCard key={item._id || item.videoId._id} video={item.videoId} />
+              ))}
             </div>
           )}
-        </div>
+        </main>
       </div>
     </>
   );

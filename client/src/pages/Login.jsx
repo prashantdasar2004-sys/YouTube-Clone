@@ -5,6 +5,7 @@ import {
   FaGithub,
   FaEye,
   FaEyeSlash,
+  FaYoutube,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 import API, { oauthLoginUser, sendOtp, verifyOtp } from "../services/api";
@@ -255,30 +256,34 @@ const Login = () => {
 
 
   return (
-    <div className="min-h-screen bg-[#ededed] flex items-center justify-center px-4 py-8">
-      <div className="bg-[#f8f8f8] w-full max-w-md rounded-[32px] shadow-md px-10 py-10">
-        {/* Logo */}
-        <div className="flex justify-center mb-4">
-          <img
-            src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png"
-            alt="youtube"
-            className="w-16"
-          />
-        </div>
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{
+        background:
+          "radial-gradient(circle at top, rgba(255, 0, 51, 0.14), transparent 45%), #0f0f0f",
+      }}
+    >
+      <div className="bg-[#181818] border border-white/10 w-full max-w-md rounded-3xl shadow-2xl px-7 py-8 sm:px-9 sm:py-10 text-neutral-100">
+        {/* Brand */}
+        <Link to="/" className="flex items-center justify-center gap-2 mb-5">
+          <FaYoutube color="#ff0033" size={34} />
+          <span className="text-xl font-bold tracking-tight text-white">YouTube</span>
+        </Link>
 
-        <h1 className="text-5xl font-bold text-center text-black">
+        <h1 className="text-2xl sm:text-3xl font-bold text-center text-white tracking-tight">
           Welcome Back
         </h1>
 
-        <p className="text-center text-gray-500 mt-3 mb-8 text-lg">
-          Login to continue
+        <p className="text-center text-neutral-400 mt-1.5 mb-6 text-sm">
+          Sign in to upload, subscribe, and save videos
         </p>
 
         {/* Google */}
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="w-full border border-gray-300 rounded-2xl py-4 flex items-center justify-center gap-3 font-semibold text-lg hover:bg-gray-100 transition text-black"
+          disabled={loading}
+          className="w-full bg-white text-neutral-900 rounded-xl py-3 flex items-center justify-center gap-2.5 font-semibold text-sm hover:bg-neutral-200 transition"
         >
           <FaGoogle className="text-red-500" />
           Continue with Google
@@ -288,23 +293,24 @@ const Login = () => {
         <button
           type="button"
           onClick={handleGithubLogin}
-          className="w-full bg-[#101114] text-white rounded-2xl py-4 flex items-center justify-center gap-3 font-semibold text-lg mt-5 hover:opacity-90 transition"
+          disabled={loading}
+          className="w-full bg-[#24262b] border border-white/10 text-white rounded-xl py-3 flex items-center justify-center gap-2.5 font-semibold text-sm mt-3 hover:bg-[#2f3238] transition"
         >
           <FaGithub />
           Continue with GitHub
         </button>
 
         {/* Divider */}
-        <div className="flex items-center my-8">
-          <div className="flex-1 border-t border-gray-300"></div>
-          <span className="px-5 text-gray-500 text-xl">
-            OR
+        <div className="flex items-center my-6">
+          <div className="flex-1 border-t border-white/10"></div>
+          <span className="px-3 text-neutral-500 text-xs font-semibold tracking-wider uppercase">
+            or
           </span>
-          <div className="flex-1 border-t border-gray-300"></div>
+          <div className="flex-1 border-t border-white/10"></div>
         </div>
 
         {/* Login Method Switcher */}
-        <div className="grid grid-cols-3 gap-2 bg-gray-200 p-1 rounded-2xl mb-6">
+        <div className="grid grid-cols-3 gap-1.5 bg-[#121212] border border-white/10 p-1 rounded-xl mb-5">
           <button
             type="button"
             onClick={() => {
@@ -313,10 +319,10 @@ const Login = () => {
               setOtp("");
               setErrors({});
             }}
-            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`py-2 rounded-lg font-semibold text-xs transition ${
               loginMethod === "password"
-                ? "bg-white text-black shadow-sm"
-                : "text-gray-600 hover:text-black"
+                ? "bg-[#272727] text-white shadow-sm"
+                : "text-neutral-400 hover:text-white"
             }`}
           >
             Password
@@ -329,10 +335,10 @@ const Login = () => {
               setOtp("");
               setErrors({});
             }}
-            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`py-2 rounded-lg font-semibold text-xs transition ${
               loginMethod === "otp"
-                ? "bg-white text-black shadow-sm"
-                : "text-gray-600 hover:text-black"
+                ? "bg-[#272727] text-white shadow-sm"
+                : "text-neutral-400 hover:text-white"
             }`}
           >
             Email OTP
@@ -345,10 +351,10 @@ const Login = () => {
               setOtp("");
               setErrors({});
             }}
-            className={`py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`py-2 rounded-lg font-semibold text-xs transition ${
               loginMethod === "mobile"
-                ? "bg-white text-black shadow-sm"
-                : "text-gray-600 hover:text-black"
+                ? "bg-[#272727] text-white shadow-sm"
+                : "text-neutral-400 hover:text-white"
             }`}
           >
             Mobile OTP
@@ -357,7 +363,7 @@ const Login = () => {
 
         {/* Server Error */}
         {errors.submit && (
-          <div className="bg-red-100 text-red-700 p-3 rounded-xl mb-4 text-center border border-red-300">
+          <div className="bg-red-500/10 text-red-300 p-3 rounded-xl mb-4 text-center border border-red-500/30 text-sm">
             {errors.submit}
           </div>
         )}
@@ -365,11 +371,11 @@ const Login = () => {
         {(loginMethod === "otp" || loginMethod === "mobile") && otpSent ? (
           <>
             {devOtpHint && (
-              <div className="bg-amber-50 text-amber-800 p-3 rounded-xl mb-4 text-center border border-amber-300 text-sm">
+              <div className="bg-amber-500/10 text-amber-200 p-3 rounded-xl mb-4 text-center border border-amber-500/30 text-xs">
                 {loginMethod === "mobile"
                   ? "Free Demo Mode (No SMS gateway configured)."
                   : "SMTP is not configured."}{" "}
-                OTP: <strong className="font-mono text-base">{devOtpHint}</strong>
+                OTP: <strong className="font-mono text-sm text-amber-100">{devOtpHint}</strong>
               </div>
             )}
 
@@ -391,7 +397,7 @@ const Login = () => {
                 setOtp("");
                 setErrors({});
               }}
-              className="w-full mt-4 text-gray-600 hover:text-black text-sm font-semibold"
+              className="w-full mt-4 text-neutral-400 hover:text-white text-xs font-semibold"
             >
               {loginMethod === "mobile"
                 ? "← Use a different mobile number"
@@ -401,7 +407,7 @@ const Login = () => {
         ) : (
         <form
           onSubmit={handleSubmit}
-          className="space-y-5"
+          className="space-y-4"
         >
           {loginMethod === "mobile" ? (
             <div>
@@ -411,14 +417,14 @@ const Login = () => {
                 placeholder="Mobile Number (e.g. +919876543210)"
                 value={formData.phone}
                 onChange={handleChange}
-                className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
+                className={`w-full rounded-xl border px-4 py-3 bg-[#121212] text-white placeholder-neutral-500 outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm transition ${
                   errors.phone
                     ? "border-red-500"
-                    : "border-gray-300"
+                    : "border-white/15"
                 }`}
               />
               {errors.phone && (
-                <p className="text-red-500 text-sm mt-1">
+                <p className="text-red-400 text-xs mt-1.5">
                   {errors.phone}
                 </p>
               )}
@@ -433,14 +439,14 @@ const Login = () => {
                 }
                 value={formData.email}
                 onChange={handleChange}
-                className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
+                className={`w-full rounded-xl border px-4 py-3 bg-[#121212] text-white placeholder-neutral-500 outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm transition ${
                   errors.email
                     ? "border-red-500"
-                    : "border-gray-300"
+                    : "border-white/15"
                 }`}
               />
               {errors.email && (
-                <p className="text-red-500 text-sm mt-1">
+                <p className="text-red-400 text-xs mt-1.5">
                   {errors.email}
                 </p>
               )}
@@ -459,10 +465,10 @@ const Login = () => {
                 placeholder="Password"
                 value={formData.password}
                 onChange={handleChange}
-                className={`w-full rounded-2xl border px-5 py-4 bg-white text-black placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 text-lg transition ${
+                className={`w-full rounded-xl border px-4 py-3 pr-11 bg-[#121212] text-white placeholder-neutral-500 outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm transition ${
                   errors.password
                     ? "border-red-500"
-                    : "border-gray-300"
+                    : "border-white/15"
                 }`}
               />
 
@@ -471,7 +477,7 @@ const Login = () => {
                 onClick={() =>
                   setShowPassword(!showPassword)
                 }
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white bg-transparent"
               >
                 {showPassword ? (
                   <FaEyeSlash />
@@ -481,7 +487,7 @@ const Login = () => {
               </button>
             </div>
             {errors.password && (
-              <p className="text-red-500 text-sm mt-1">
+              <p className="text-red-400 text-xs mt-1.5">
                 {errors.password}
               </p>
             )}
@@ -492,36 +498,36 @@ const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-red-600 hover:bg-red-700 text-white rounded-2xl py-4 text-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-gradient-to-r from-[#ff0033] to-[#cc0029] hover:brightness-110 text-white rounded-xl py-3.5 text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-600/20"
           >
             {loading ? (
               <span className="flex items-center justify-center gap-2">
-                <span className="animate-spin">⏳</span>
+                <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 {loginMethod !== "password" ? "Sending OTP..." : "Logging in..."}
               </span>
             ) : (
-              loginMethod !== "password" ? "Send OTP" : "Login"
+              loginMethod !== "password" ? "Send OTP" : "Sign In"
             )}
           </button>
         </form>
         )}
 
         {/* Forgot Password & Signup Links */}
-        <div className="mt-6 space-y-3">
-          <p className="text-center text-gray-600 text-sm">
+        <div className="mt-6 space-y-2.5 text-center">
+          <p className="text-xs">
             <Link
               to="/forgot-password"
-              className="text-red-600 font-semibold hover:underline"
+              className="text-sky-400 font-semibold hover:underline"
             >
               Forgot Password?
             </Link>
           </p>
 
-          <p className="text-center text-gray-600 text-lg">
-            Don't have an account?{" "}
+          <p className="text-neutral-400 text-sm">
+            Don&apos;t have an account?{" "}
             <Link
               to="/signup"
-              className="text-red-600 font-semibold hover:underline"
+              className="text-red-400 font-semibold hover:underline"
             >
               Sign Up
             </Link>

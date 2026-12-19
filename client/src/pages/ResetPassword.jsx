@@ -132,39 +132,38 @@ const ResetPassword =
       };
 
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center py-12 px-4">
-        <div className="max-w-md w-full bg-gray-800 rounded-lg shadow-lg p-8">
-          <h2 className="text-2xl font-bold text-white mb-6">
-            Create
-            New
-            Password
+      <div
+        className="min-h-screen flex items-center justify-center py-12 px-4"
+        style={{
+          background:
+            "radial-gradient(circle at top, rgba(255, 0, 51, 0.14), transparent 45%), #0f0f0f",
+        }}
+      >
+        <div className="max-w-md w-full bg-[#181818] border border-white/10 rounded-3xl shadow-2xl p-8 text-neutral-100">
+          <h2 className="text-2xl font-bold text-white text-center mb-2">
+            Create New Password
           </h2>
+          <p className="text-neutral-400 text-sm text-center mb-6">
+            Enter and confirm your new password
+          </p>
 
           {error && (
-            <div className="mb-4 p-4 bg-red-500 bg-opacity-20 border border-red-500 rounded text-red-200">
-              {
-                error
-              }
+            <div className="mb-4 p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-red-300 text-sm">
+              {error}
             </div>
           )}
 
           <form
-            onSubmit={
-              handleSubmit
-            }
+            onSubmit={handleSubmit}
             className="space-y-4"
           >
             <input
               type="password"
               name="newPassword"
               placeholder="New Password (min. 6 characters)"
-              value={
-                formData.newPassword
-              }
-              onChange={
-                handleInputChange
-              }
-              className="w-full px-4 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-red-500"
+              value={formData.newPassword}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 bg-[#121212] text-white placeholder-neutral-500 rounded-xl border border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm"
               required
             />
 
@@ -172,26 +171,18 @@ const ResetPassword =
               type="password"
               name="confirmPassword"
               placeholder="Confirm Password"
-              value={
-                formData.confirmPassword
-              }
-              onChange={
-                handleInputChange
-              }
-              className="w-full px-4 py-2 bg-gray-700 text-white rounded border border-gray-600 focus:outline-none focus:border-red-500"
+              value={formData.confirmPassword}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 bg-[#121212] text-white placeholder-neutral-500 rounded-xl border border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-sm"
               required
             />
 
             <button
               type="submit"
-              disabled={
-                loading
-              }
-              className="w-full bg-red-600 text-white py-2 rounded font-semibold hover:bg-red-700 disabled:opacity-50"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-[#ff0033] to-[#cc0029] text-white py-3 rounded-xl font-semibold hover:brightness-110 disabled:opacity-50 transition"
             >
-              {loading
-                ? "Resetting..."
-                : "Reset Password"}
+              {loading ? "Resetting..." : "Reset Password"}
             </button>
           </form>
         </div>

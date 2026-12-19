@@ -82,18 +82,10 @@ function Profile() {
   return (
     <>
       <Navbar />
-      <div style={{ display: "flex", background: "#0f0f12", minHeight: "100vh", color: "#fff", fontFamily: "'Inter', sans-serif" }}>
+      <div className="yt-shell">
         <Sidebar />
 
-        <div
-          style={{
-            flex: 1,
-            marginLeft: "240px",
-            padding: "85px 40px 40px 40px",
-            maxWidth: "1400px",
-            boxSizing: "border-box",
-          }}
-        >
+        <main className="yt-main" style={{ maxWidth: "1440px" }}>
           {/* Unified Channel Header Card */}
           <div
             style={{
@@ -231,12 +223,12 @@ function Profile() {
             >
               <div
                 style={{
-                  width: "420px",
-                  background: "#16161e",
-                  borderRadius: "24px",
-                  padding: "32px",
+                  width: "min(420px, 92vw)",
+                  background: "#181818",
+                  borderRadius: "20px",
+                  padding: "28px",
                   border: "1px solid rgba(255,255,255,0.12)",
-                  boxShadow: "0 20px 50px rgba(0,0,0,0.6)",
+                  boxShadow: "0 20px 50px rgba(0,0,0,0.65)",
                 }}
               >
                 <h2 style={{ textAlign: "center", marginBottom: "20px", margin: 0, color: "#fff", fontSize: "22px" }}>
@@ -432,16 +424,14 @@ function Profile() {
                 </Link>
               </div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "24px" }}>
+              <div className="yt-grid">
                 {videos.map((video) => (
-                  <div key={video._id} style={{ transition: "all 0.25s ease" }}>
-                    <VideoCard video={video} />
-                  </div>
+                  <VideoCard key={video._id} video={video} />
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </>
   );

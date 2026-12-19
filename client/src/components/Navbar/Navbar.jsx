@@ -1,6 +1,17 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaYoutube, FaSearch, FaBell, FaPlus } from "react-icons/fa";
+import {
+  FaBars,
+  FaBell,
+  FaFolder,
+  FaPlus,
+  FaSearch,
+  FaSignOutAlt,
+  FaTimes,
+  FaUserCircle,
+  FaVideo,
+  FaYoutube,
+} from "react-icons/fa";
 import { getMediaUrl } from "../../services/api";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
@@ -17,241 +28,629 @@ const getCurrentUser = () => {
 function Navbar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const menuRef = useRef(null);
+  const notifRef = useRef(null);
 
   const token = localStorage.getItem("token");
   const user = getCurrentUser();
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
 
   const handleSearch = () => {
     if (!search.trim()) return;
     navigate(`/search/${encodeURIComponent(search.trim())}`);
   };
 
+  const handleToggleSidebar = () => {
+    window.dispatchEvent(new CustomEvent("yt:toggle-sidebar"));
+  };
+
   const logout = () => {
+    setMenuOpen(false);
     localStorage.clear();
     navigate("/login");
   };
 
-  return (
-    <nav className="navbar-container">
-      {/* Left: Logo */}
-      <Link to="/" className="navbar-logo">
-        <FaYoutube color="red" size={34} />
-        <span>YouTube</span>
-      </Link>
+  const initialLetter = (user?.fullName || user?.username || "U")
+    .charAt(0)
+    .toUpperCase();
 
-      {/* Center: Search Bar */}
-      <div className="search-wrapper">
-        <input
-          type="text"
-          placeholder="Search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          className="search-input"
-        />
-        <button onClick={handleSearch} className="search-button">
-          <FaSearch />
+  return (
+    <nav className="yt-navbar">
+      {/* Left: Hamburger + Brand */}
+      <div className="yt-nav-left">
+        <button
+          type="button"
+          onClick={handleToggleSidebar}
+          className="yt-nav-icon-btn"
+          aria-label="Toggle sidebar"
+          title="Menu"
+        >
+          <FaBars size={18} />
         </button>
-      </div >
+
+        <Link to="/" className="yt-brand">
+          <span className="yt-brand-icon">
+            <FaYoutube color="#ff0033" size={28} />
+          </span>
+          <span className="yt-brand-text">
+            YouTube<sup className="yt-brand-country">IN</sup>
+          </span>
+        </Link>
+      </div>
+
+      {/* Center: Search */}
+      <div className="yt-search-container">
+        <div className={`yt-search-box ${searchFocused ? "focused" : ""}`}>
+          {searchFocused && (
+            <span className="yt-search-leading-icon">
+              <FaSearch size={14} />
+            </span>
+          )}
+          <input
+            type="text"
+            placeholder="Search videos or @channels"
+            value={search}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            className="yt-search-input"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="yt-search-clear"
+              aria-label="Clear search"
+            >
+              <FaTimes size={13} />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleSearch}
+          className="yt-search-submit"
+          aria-label="Search"
+          title="Search"
+        >
+          <FaSearch size={15} />
+        </button>
+      </div>
 
       {/* Right: Actions */}
-      <div className="navbar-actions">
+      <div className="yt-nav-right">
         {token ? (
           <>
-            <Link to="/upload" className="create-btn">
-              <FaPlus /> Create
+            <Link to="/upload" className="yt-create-pill" title="Create video or Short">
+              <FaPlus size={13} />
+              <span className="yt-create-label">Create</span>
             </Link>
 
-            <button className="icon-btn">
-              <FaBell />
-            </button>
+            <div ref={notifRef} style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((prev) => !prev);
+                  setMenuOpen(false);
+                }}
+                className="yt-nav-icon-btn"
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <FaBell size={18} />
+              </button>
 
-            <Link to="/profile" className="profile-link">
-              <img
-                src={getMediaUrl(user?.profilePic) || DEFAULT_PROFILE}
-                alt="profile"
-                onError={(e) => { e.target.src = DEFAULT_PROFILE; }}
-                className="profile-img"
-              />
-              <span className="username-text">{user?.username}</span>
-            </Link>
+              {notifOpen && (
+                <div className="yt-dropdown yt-notif-dropdown">
+                  <div className="yt-dropdown-header">Notifications</div>
+                  <div className="yt-notif-empty">
+                    <FaBell size={22} color="#666" />
+                    <p>You&apos;re all caught up</p>
+                    <span>Subscribe to channels to see new uploads here.</span>
+                  </div>
+                </div>
+              )}
+            </div>
 
-            <button onClick={logout} className="logout-btn">
-              Logout
-            </button>
+            <div ref={menuRef} style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen((prev) => !prev);
+                  setNotifOpen(false);
+                }}
+                className="yt-avatar-btn"
+                aria-label="Account menu"
+              >
+                {user?.profilePic ? (
+                  <img
+                    src={getMediaUrl(user.profilePic)}
+                    alt={user.username || "profile"}
+                    onError={(e) => {
+                      e.currentTarget.src = DEFAULT_PROFILE;
+                    }}
+                    className="yt-avatar-img"
+                  />
+                ) : (
+                  <span className="yt-avatar-fallback">{initialLetter}</span>
+                )}
+              </button>
+
+              {menuOpen && (
+                <div className="yt-dropdown yt-user-dropdown">
+                  <div className="yt-user-summary">
+                    {user?.profilePic ? (
+                      <img
+                        src={getMediaUrl(user.profilePic)}
+                        alt={user.username || "profile"}
+                        onError={(e) => {
+                          e.currentTarget.src = DEFAULT_PROFILE;
+                        }}
+                        className="yt-dropdown-avatar"
+                      />
+                    ) : (
+                      <span className="yt-dropdown-avatar-fallback">{initialLetter}</span>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div className="yt-user-fullname">
+                        {user?.fullName || user?.username || "Creator"}
+                      </div>
+                      <div className="yt-user-handle">@{user?.username || "channel"}</div>
+                    </div>
+                  </div>
+
+                  <div className="yt-dropdown-divider" />
+
+                  <Link
+                    to="/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="yt-dropdown-item"
+                  >
+                    <FaUserCircle size={16} />
+                    <span>Your Channel &amp; Profile</span>
+                  </Link>
+                  <Link
+                    to="/upload"
+                    onClick={() => setMenuOpen(false)}
+                    className="yt-dropdown-item"
+                  >
+                    <FaVideo size={15} />
+                    <span>Upload Video / Short</span>
+                  </Link>
+                  <Link
+                    to="/library"
+                    onClick={() => setMenuOpen(false)}
+                    className="yt-dropdown-item"
+                  >
+                    <FaFolder size={15} />
+                    <span>Library</span>
+                  </Link>
+
+                  <div className="yt-dropdown-divider" />
+
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="yt-dropdown-item yt-dropdown-danger"
+                  >
+                    <FaSignOutAlt size={15} />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         ) : (
-          <div className="guest-links">
-            <Link to="/login" className="guest-link">Login</Link>
-            <Link to="/signup" className="guest-link">Signup</Link>
+          <div className="yt-guest-actions">
+            <Link to="/signup" className="yt-signup-link">
+              Sign up
+            </Link>
+            <Link to="/login" className="yt-signin-pill">
+              <FaUserCircle size={17} />
+              <span>Sign in</span>
+            </Link>
           </div>
         )}
       </div>
 
-      {/* Centralized CSS for complete responsive navbar */}
       <style>{`
-        .navbar-container {
-          height: 60px;
+        .yt-navbar {
+          height: 56px;
           width: 100%;
           display: flex;
+          align-items: center;
           justify-content: space-between;
-          align-items: center;
           padding: 0 16px;
-          background: #0f0f0f;
-          border-bottom: 1px solid #272727;
+          background: rgba(15, 15, 15, 0.92);
+          backdrop-filter: blur(14px);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
           position: fixed;
-          top: 0; left: 0; right: 0;
-          z-index: 9999;
-          backdrop-filter: blur(10px);
-          box-sizing: border-box;
-          gap: 10px;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 1000;
+          gap: 14px;
         }
-        .navbar-logo {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          text-decoration: none;
-          color: #fff;
-          font-size: 20px;
-          font-weight: bold;
-          flex-shrink: 0;
-        }
-        .search-wrapper {
-          display: flex;
-          align-items: center;
-          flex: 1;
-          max-width: 500px;
-          margin: 0 10px;
-        }
-        .search-input {
-          width: 100%;
-          padding: 8px 14px;
-          border: 1px solid #303030;
-          border-radius: 40px 0 0 40px;
-          outline: none;
-          background: #121212;
-          color: #fff;
-          font-size: 14px;
-          box-sizing: border-box;
-        }
-        .search-button {
-          padding: 8px 16px;
-          border: 1px solid #303030;
-          border-left: none;
-          border-radius: 0 40px 40px 0;
-          background: #222;
-          color: #fff;
-          cursor: pointer;
-          flex-shrink: 0;
-        }
-        .navbar-actions {
+
+        .yt-nav-left {
           display: flex;
           align-items: center;
           gap: 12px;
           flex-shrink: 0;
         }
-        .create-btn {
-          color: #fff;
-          background: #272727;
-          padding: 8px 14px;
-          border-radius: 999px;
-          text-decoration: none;
+
+        .yt-nav-icon-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: transparent;
+          color: #f1f1f1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .yt-nav-icon-btn:hover {
+          background: rgba(255, 255, 255, 0.1);
+        }
+
+        .yt-brand {
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 13px;
+          color: #f1f1f1;
+        }
+
+        .yt-brand-icon {
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .yt-brand-text {
+          font-size: 19px;
+          font-weight: 700;
+          letter-spacing: -0.7px;
+          display: inline-flex;
+          align-items: flex-start;
+        }
+
+        .yt-brand-country {
+          font-size: 10px;
           font-weight: 500;
-          white-space: nowrap;
+          color: #aaaaaa;
+          margin-left: 3px;
+          margin-top: 2px;
+          letter-spacing: 0;
         }
-        .icon-btn {
-          border: none;
+
+        .yt-search-container {
+          display: flex;
+          align-items: center;
+          flex: 1;
+          max-width: 580px;
+          height: 38px;
+        }
+
+        .yt-search-box {
+          display: flex;
+          align-items: center;
+          flex: 1;
+          height: 100%;
+          background: #121212;
+          border: 1px solid #303030;
+          border-radius: 999px 0 0 999px;
+          padding: 0 12px 0 16px;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .yt-search-box.focused {
+          border-color: #1c62b9;
+          box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+        }
+
+        .yt-search-leading-icon {
+          color: #aaaaaa;
+          margin-right: 10px;
+          display: inline-flex;
+        }
+
+        .yt-search-input {
+          width: 100%;
           background: transparent;
-          color: #fff;
-          font-size: 18px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
+          border: none;
+          outline: none;
+          color: #f1f1f1;
+          font-size: 14px;
         }
-        .profile-link {
-          text-decoration: none;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: #fff;
+
+        .yt-search-input::placeholder {
+          color: #777777;
         }
-        .profile-img {
-          width: 36px;
-          height: 36px;
+
+        .yt-search-clear {
+          background: transparent;
+          color: #aaaaaa;
+          width: 24px;
+          height: 24px;
           border-radius: 50%;
-          object-fit: cover;
-          border: 2px solid #333;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
-        .username-text {
-          font-size: 13px;
+
+        .yt-search-clear:hover {
+          background: rgba(255, 255, 255, 0.1);
+          color: #fff;
         }
-        .logout-btn {
-          border: 1px solid rgba(255, 77, 77, 0.35);
-          background: rgba(255, 77, 77, 0.12);
-          color: #ff4d4d;
-          padding: 7px 16px;
+
+        .yt-search-submit {
+          height: 100%;
+          padding: 0 20px;
+          background: #222222;
+          border: 1px solid #303030;
+          border-left: none;
+          border-radius: 0 999px 999px 0;
+          color: #f1f1f1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .yt-search-submit:hover {
+          background: #2d2d2d;
+        }
+
+        .yt-nav-right {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-shrink: 0;
+        }
+
+        .yt-create-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          height: 36px;
+          padding: 0 14px;
           border-radius: 999px;
-          cursor: pointer;
+          background: #272727;
+          color: #f1f1f1;
           font-size: 13px;
           font-weight: 600;
-          white-space: nowrap;
-          transition: all 0.2s ease;
         }
-        .logout-btn:hover {
-          background: rgba(255, 77, 77, 0.25);
-          border-color: rgba(255, 77, 77, 0.6);
+
+        .yt-create-pill:hover {
+          background: #3a3a3a;
         }
-        .guest-links {
-          display: flex;
-          gap: 12px;
+
+        .yt-avatar-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          padding: 0;
+          overflow: hidden;
+          background: linear-gradient(135deg, #ff0033, #b90024);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid rgba(255, 255, 255, 0.18);
         }
-        .guest-link {
+
+        .yt-avatar-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .yt-avatar-fallback {
           color: #fff;
-          text-decoration: none;
+          font-size: 14px;
+          font-weight: 700;
+        }
+
+        .yt-dropdown {
+          position: absolute;
+          top: 46px;
+          right: 0;
+          background: #212121;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 14px;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+          z-index: 1200;
+          overflow: hidden;
+        }
+
+        .yt-user-dropdown {
+          width: 260px;
+          padding: 8px 0;
+        }
+
+        .yt-notif-dropdown {
+          width: 300px;
+        }
+
+        .yt-dropdown-header {
+          padding: 12px 16px;
+          font-size: 14px;
+          font-weight: 600;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .yt-notif-empty {
+          padding: 28px 16px;
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .yt-notif-empty p {
+          margin: 4px 0 0;
+          font-weight: 600;
+          font-size: 14px;
+        }
+
+        .yt-notif-empty span {
+          font-size: 12px;
+          color: #aaaaaa;
+        }
+
+        .yt-user-summary {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 16px 12px;
+        }
+
+        .yt-dropdown-avatar {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          object-fit: cover;
+          flex-shrink: 0;
+        }
+
+        .yt-dropdown-avatar-fallback {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #ff0033, #b90024);
+          color: #fff;
+          font-weight: 700;
+          font-size: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .yt-user-fullname {
+          font-size: 14px;
+          font-weight: 600;
+          color: #f1f1f1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .yt-user-handle {
+          font-size: 12px;
+          color: #aaaaaa;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .yt-dropdown-divider {
+          height: 1px;
+          background: rgba(255, 255, 255, 0.08);
+          margin: 6px 0;
+        }
+
+        .yt-dropdown-item {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 16px;
+          background: transparent;
+          color: #f1f1f1;
+          font-size: 13.5px;
+          font-weight: 500;
+          text-align: left;
+        }
+
+        .yt-dropdown-item:hover {
+          background: rgba(255, 255, 255, 0.08);
+        }
+
+        .yt-dropdown-danger {
+          color: #ff6b6b;
+        }
+
+        .yt-guest-actions {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .yt-signup-link {
           font-size: 13px;
+          font-weight: 600;
+          color: #cccccc;
+          padding: 7px 12px;
+          border-radius: 999px;
         }
 
-        /* MOBILE RESPONSIVENESS */
+        .yt-signup-link:hover {
+          background: rgba(255, 255, 255, 0.08);
+          color: #fff;
+        }
+
+        .yt-signin-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          height: 36px;
+          padding: 0 14px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          color: #3ea6ff;
+          font-size: 13.5px;
+          font-weight: 600;
+        }
+
+        .yt-signin-pill:hover {
+          background: rgba(62, 166, 255, 0.14);
+          border-color: transparent;
+        }
+
         @media (max-width: 768px) {
-          .navbar-container {
+          .yt-navbar {
             padding: 0 10px;
+            gap: 8px;
           }
-          .username-text, .logout-btn {
-            display: none;
-          }
-          .navbar-logo span {
-            display: none;
-          }
-          .search-input {
-            padding: 7px 10px;
-            font-size: 13px;
-          }
-          .search-button {
-            padding: 7px 12px;
-          }
-          .create-btn {
-            padding: 8px;
-            border-radius: 50%;
-          }
-          .create-btn span {
-            display: none;
-          }
-        }
 
-        @media (max-width: 480px) {
-          .search-wrapper {
-            margin: 0 5px;
+          .yt-brand-text,
+          .yt-create-label,
+          .yt-signup-link {
+            display: none;
           }
-          .search-input {
-            font-size: 12px;
+
+          .yt-create-pill {
+            width: 36px;
+            padding: 0;
+            justify-content: center;
+          }
+
+          .yt-search-submit {
+            padding: 0 13px;
+          }
+
+          .yt-search-box {
+            padding: 0 8px 0 12px;
           }
         }
       `}</style>
-
     </nav>
   );
 }

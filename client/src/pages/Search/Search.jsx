@@ -256,9 +256,11 @@
 import { useEffect, useState } from "react";
 
 import { useParams, Link } from "react-router-dom";
+import { FaCheckCircle, FaSearch, FaUserPlus } from "react-icons/fa";
 import toast from "react-hot-toast";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
+import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
 import {
   searchVideos,
   searchChannels,
@@ -266,6 +268,7 @@ import {
   getMediaUrl,
   isVideoUrl,
 } from "../../services/api";
+import { formatViews, timeAgo } from "../../utils/format";
 
 const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
@@ -365,46 +368,49 @@ function Search() {
     <>
       <Navbar />
 
-      <div
-        style={{
-          display: "flex",
-          background: "#0f0f0f", // Changed to Dark Mode
-          minHeight: "100vh",
-          color: "#fff",
-        }}
-      >
+      <div className="yt-shell">
         <Sidebar />
 
-        <div
-          style={{
-            flex: 1,
-            marginLeft: "240px", // Consistency with other pages
-            padding: "95px 30px",
-          }}
-        >
-          <h2 style={{ marginBottom: "25px", fontSize: "28px" }}>
-            Search Results for:{" "}
-            <span style={{ color: "#ff0000" }}>{decodedQuery}</span>
-          </h2>
+        <main className="yt-main">
+          <div className="yt-page-header">
+            <div className="yt-page-title-group">
+              <div className="yt-page-icon">
+                <FaSearch />
+              </div>
+              <div>
+                <h1 className="yt-page-title">
+                  Results for <span style={{ color: "#ff3b5c" }}>&ldquo;{decodedQuery}&rdquo;</span>
+                </h1>
+                <p className="yt-page-subtitle">
+                  {channels.length} channels • {videos.length} videos
+                </p>
+              </div>
+            </div>
+          </div>
 
           {loading ? (
-            <div style={{ color: "#aaa", marginTop: "20px" }}>
-              <h2>Searching...</h2>
-            </div>
+            <SkeletonGrid count={6} />
           ) : channels.length === 0 && videos.length === 0 ? (
-            <div style={{ textAlign: "center", marginTop: "50px", color: "#aaa" }}>
-              <h3>No channels or videos found 😕</h3>
-              <p>Try searching for another channel ID, name, or video title!</p>
+            <div className="yt-empty-card">
+              <div className="yt-empty-icon">
+                <FaSearch />
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
+                No channels or videos found
+              </h2>
+              <p style={{ margin: 0, color: "#aaaaaa" }}>
+                Try searching for another channel @handle, name, or video title.
+              </p>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
               {/* Matching Channels Section */}
               {channels.length > 0 && (
                 <section>
-                  <h3 style={{ margin: "0 0 14px", fontSize: "18px", color: "#ccc" }}>
+                  <h3 style={{ margin: "0 0 14px", fontSize: "16px", fontWeight: 600, color: "#d4d4d4" }}>
                     Channels
                   </h3>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                     {channels.map((channel) => {
                       const myId = String(currentUser?._id || currentUser?.id || "");
                       const isOwnChannel = myId && String(channel._id) === myId;
@@ -420,85 +426,50 @@ function Search() {
                         <Link
                           key={channel._id}
                           to={`/channel/${channel._id}`}
-                          style={{ textDecoration: "none", color: "inherit" }}
+                          className="yt-search-channel-card"
                         >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: "18px",
-                              padding: "18px 22px",
-                              background: "#181818",
-                              borderRadius: "16px",
-                              border: "1px solid #272727",
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                              <img
-                                src={
-                                  channel.profilePic
-                                    ? getMediaUrl(channel.profilePic)
-                                    : DEFAULT_PROFILE
-                                }
-                                alt={channel.username}
-                                onError={(e) => {
-                                  e.target.src = DEFAULT_PROFILE;
-                                }}
-                                style={{
-                                  width: "68px",
-                                  height: "68px",
-                                  borderRadius: "50%",
-                                  objectFit: "cover",
-                                  border: "2px solid #333",
-                                }}
-                              />
-                              <div>
-                                <h4 style={{ margin: 0, fontSize: "19px", color: "#fff" }}>
-                                  {channel.fullName || channel.username}
-                                </h4>
-                                <p style={{ margin: "4px 0", color: "#ff4d4d", fontSize: "14px", fontWeight: "600" }}>
-                                  @{channel.username}
-                                </p>
-                                <p style={{ margin: 0, color: "#aaa", fontSize: "13px" }}>
-                                  {channel.subscribers?.length || 0} subscribers
-                                </p>
-                              </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                            <img
+                              src={
+                                channel.profilePic
+                                  ? getMediaUrl(channel.profilePic)
+                                  : DEFAULT_PROFILE
+                              }
+                              alt={channel.username}
+                              onError={(e) => {
+                                e.currentTarget.src = DEFAULT_PROFILE;
+                              }}
+                              className="yt-search-channel-avatar"
+                            />
+                            <div>
+                              <h4 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "#f1f1f1" }}>
+                                {channel.fullName || channel.username}
+                              </h4>
+                              <p style={{ margin: "3px 0", color: "#aaaaaa", fontSize: "13px", fontWeight: 500 }}>
+                                @{channel.username} • {channel.subscribers?.length || 0} subscribers
+                              </p>
                             </div>
-
-                            {isOwnChannel ? (
-                              <span
-                                style={{
-                                  padding: "9px 18px",
-                                  borderRadius: "999px",
-                                  background: "#272727",
-                                  color: "#aaa",
-                                  fontSize: "13px",
-                                  fontWeight: "600",
-                                }}
-                              >
-                                Your Channel
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => handleSubscribe(e, channel._id)}
-                                style={{
-                                  border: "none",
-                                  background: isSubscribed ? "#272727" : "#ff0000",
-                                  color: "#fff",
-                                  padding: "10px 22px",
-                                  borderRadius: "999px",
-                                  cursor: "pointer",
-                                  fontWeight: "600",
-                                  fontSize: "14px",
-                                }}
-                              >
-                                {isSubscribed ? "✓ Subscribed" : "Subscribe"}
-                              </button>
-                            )}
                           </div>
+
+                          {isOwnChannel ? (
+                            <span className="yt-count-badge">Your Channel</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => handleSubscribe(e, channel._id)}
+                              className={`yt-search-sub-btn ${isSubscribed ? "subscribed" : ""}`}
+                            >
+                              {isSubscribed ? (
+                                <>
+                                  <FaCheckCircle size={13} /> Subscribed
+                                </>
+                              ) : (
+                                <>
+                                  <FaUserPlus size={13} /> Subscribe
+                                </>
+                              )}
+                            </button>
+                          )}
                         </Link>
                       );
                     })}
@@ -510,99 +481,217 @@ function Search() {
               {videos.length > 0 && (
                 <section>
                   {channels.length > 0 && (
-                    <h3 style={{ margin: "0 0 14px", fontSize: "18px", color: "#ccc" }}>
+                    <h3 style={{ margin: "0 0 14px", fontSize: "16px", fontWeight: 600, color: "#d4d4d4" }}>
                       Videos
                     </h3>
                   )}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-              {videos.map((video) => (
-                <Link
-                  key={video._id}
-                  to={`/video/${video._id}`}
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "20px",
-                      background: "#181818", // Dark card background
-                      borderRadius: "15px",
-                      overflow: "hidden",
-                      boxShadow: "0 4px 15px rgba(0,0,0,0.3)",
-                      transition: "0.3s",
-                      cursor: "pointer",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#252525")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "#181818")}
-                  >
-                    {/* Thumbnail Section */}
-                    <div style={{ width: "360px", minWidth: "360px", height: "200px", background: "#111" }}>
-                      {(() => {
-                        const rawThumb = video.thumbnail?.trim() || video.videoUrl?.trim() || "";
-                        const thumbUrl = getMediaUrl(rawThumb);
-                        if (!thumbUrl) {
-                          return (
-                            <img
-                              src="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800"
-                              alt="placeholder"
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
-                          );
-                        }
-                        if (isVideoUrl(rawThumb)) {
-                          return (
-                            <video
-                              src={thumbUrl}
-                              muted
-                              preload="metadata"
-                              playsInline
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
-                          );
-                        }
-                        return (
-                          <img
-                            src={thumbUrl}
-                            alt={video.title}
-                            onError={(e) => {
-                              e.target.src = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800";
-                            }}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                        );
-                      })()}
-                    </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                    {videos.map((video) => {
+                      const rawThumb = video.thumbnail?.trim() || video.videoUrl?.trim() || "";
+                      const thumbUrl = getMediaUrl(rawThumb);
 
-                    {/* Details Section */}
-                    <div style={{ padding: "20px", flex: 1 }}>
-                      <h2 style={{ margin: "0 0 12px", fontSize: "22px" }}>
-                        {video.title}
-                      </h2>
+                      return (
+                        <Link
+                          key={video._id}
+                          to={`/video/${video._id}`}
+                          className="yt-search-video-row"
+                        >
+                          <div className="yt-search-thumb-wrap">
+                            {!thumbUrl ? (
+                              <img
+                                src="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800"
+                                alt={video.title}
+                                className="yt-search-thumb"
+                              />
+                            ) : isVideoUrl(rawThumb) ? (
+                              <video
+                                src={thumbUrl}
+                                muted
+                                preload="metadata"
+                                playsInline
+                                className="yt-search-thumb"
+                              />
+                            ) : (
+                              <img
+                                src={thumbUrl}
+                                alt={video.title}
+                                onError={(e) => {
+                                  e.currentTarget.src =
+                                    "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800";
+                                }}
+                                className="yt-search-thumb"
+                              />
+                            )}
+                          </div>
 
-                      <p style={{ color: "#aaa", margin: "8px 0", fontSize: "14px" }}>
-                        👁️ {video.views} views • {new Date(video.createdAt).toLocaleDateString()}
-                      </p>
-
-                      <p style={{ color: "#fff", fontWeight: "600", fontSize: "14px", marginBottom: "10px" }}>
-                        {video.userId?.username || "Unknown Channel"}
-                      </p>
-
-                      <p style={{ color: "#888", marginTop: "15px", lineHeight: "1.6", fontSize: "15px" }}>
-                        {video.description?.length > 150 
-                          ? `${video.description.substring(0, 150)}...` 
-                          : video.description}
-                      </p>
-                    </div>
-                  </div>
-                </Link>
-              ))}
+                          <div className="yt-search-video-info">
+                            <h2 className="yt-search-video-title truncate-2">{video.title}</h2>
+                            <p className="yt-search-video-meta">
+                              {formatViews(video.views)} views • {timeAgo(video.createdAt)}
+                            </p>
+                            <div className="yt-search-video-author">
+                              <img
+                                src={
+                                  video.userId?.profilePic
+                                    ? getMediaUrl(video.userId.profilePic)
+                                    : DEFAULT_PROFILE
+                                }
+                                alt={video.userId?.username || "channel"}
+                                onError={(e) => {
+                                  e.currentTarget.src = DEFAULT_PROFILE;
+                                }}
+                                className="yt-search-mini-avatar"
+                              />
+                              <span>{video.userId?.fullName || video.userId?.username || "Unknown Channel"}</span>
+                            </div>
+                            {video.description && (
+                              <p className="yt-search-video-desc truncate-2">
+                                {video.description}
+                              </p>
+                            )}
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </section>
               )}
             </div>
           )}
-        </div>
+        </main>
       </div>
+
+      <style>{`
+        .yt-search-channel-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          padding: 16px 20px;
+          background: #181818;
+          border-radius: 14px;
+          border: 1px solid rgba(255, 255, 255, 0.07);
+          flex-wrap: wrap;
+          transition: background 0.18s ease;
+        }
+
+        .yt-search-channel-card:hover {
+          background: #222222;
+        }
+
+        .yt-search-channel-avatar {
+          width: 64px;
+          height: 64px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .yt-search-sub-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          background: #f1f1f1;
+          color: #0f0f0f;
+          padding: 9px 20px;
+          border-radius: 999px;
+          font-weight: 600;
+          font-size: 13.5px;
+        }
+
+        .yt-search-sub-btn:hover {
+          background: #d9d9d9;
+        }
+
+        .yt-search-sub-btn.subscribed {
+          background: #272727;
+          color: #f1f1f1;
+        }
+
+        .yt-search-video-row {
+          display: flex;
+          gap: 18px;
+          padding: 10px;
+          border-radius: 14px;
+          transition: background 0.18s ease;
+        }
+
+        .yt-search-video-row:hover {
+          background: rgba(255, 255, 255, 0.04);
+        }
+
+        .yt-search-thumb-wrap {
+          width: 340px;
+          aspect-ratio: 16 / 9;
+          border-radius: 12px;
+          overflow: hidden;
+          background: #181818;
+          flex-shrink: 0;
+          border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .yt-search-thumb {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .yt-search-video-info {
+          flex: 1;
+          min-width: 0;
+          padding: 4px 0;
+        }
+
+        .yt-search-video-title {
+          margin: 0;
+          font-size: 18px;
+          font-weight: 600;
+          color: #f1f1f1;
+          line-height: 1.35;
+        }
+
+        .yt-search-video-meta {
+          margin: 6px 0 10px;
+          color: #aaaaaa;
+          font-size: 13px;
+        }
+
+        .yt-search-video-author {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #cccccc;
+          font-size: 13px;
+          font-weight: 500;
+          margin-bottom: 10px;
+        }
+
+        .yt-search-mini-avatar {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .yt-search-video-desc {
+          margin: 0;
+          color: #9a9a9a;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+          .yt-search-video-row {
+            flex-direction: column;
+            padding: 0;
+            gap: 10px;
+          }
+
+          .yt-search-thumb-wrap {
+            width: 100%;
+          }
+        }
+      `}</style>
     </>
   );
 }

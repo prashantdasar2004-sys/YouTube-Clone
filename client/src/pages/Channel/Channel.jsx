@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { FaCheckCircle, FaUserPlus, FaVideo } from "react-icons/fa";
 import toast from "react-hot-toast";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
-import { getChannel, subscribeChannel, getMediaUrl, isVideoUrl } from "../../services/api";
+import VideoCard from "../../components/VideoCard/VideoCard";
+import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
+import { getChannel, subscribeChannel, getMediaUrl } from "../../services/api";
+
+const DEFAULT_PROFILE = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
 const getCurrentUser = () => {
   try {
@@ -19,6 +24,7 @@ function Channel() {
   const navigate = useNavigate();
   const [channel, setChannel] = useState(null);
   const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [subscribed, setSubscribed] = useState(false);
   const [user] = useState(() => getCurrentUser());
 
@@ -28,15 +34,17 @@ function Channel() {
 
     async function fetchChannel() {
       try {
+        setLoading(true);
         const res = await getChannel(id);
         if (!isMounted) return;
         setChannel(res.data.user);
         setVideos((res.data.videos || []).filter((video) => video.type !== "short"));
-        
         setSubscribed((currentUser?.subscribedChannels || []).includes(id));
       } catch (error) {
         if (!isMounted) return;
         console.error("Error fetching channel:", error);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -80,124 +88,216 @@ function Channel() {
     }
   };
 
-  if (!channel) return <h2 style={{ color: "#fff", padding: "100px" }}>Loading...</h2>;
+  const displayName = channel?.fullName || channel?.username || "Channel";
+  const initialLetter = displayName.charAt(0).toUpperCase();
 
   return (
     <>
       <Navbar />
-      <div style={{ display: "flex", background: "#0f0f0f", minHeight: "100vh", color: "#fff" }}>
+      <div className="yt-shell">
         <Sidebar />
-        <div style={{ 
-          flex: 1, 
-          marginLeft: "240px", 
-          padding: "95px 30px",
-        }} 
-        className="channel-container"> 
-          
-          {/* Unified Channel Header Card */}
-          <div style={{
-            display: "flex", justifyContent: "space-between", alignItems: "center",
-            padding: "28px 32px",
-            background: "linear-gradient(135deg, rgba(255, 0, 51, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%)",
-            borderRadius: "20px",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
-            marginBottom: "36px",
-            flexWrap: "wrap", gap: "24px"
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "22px" }}>
-              <img
-                src={getMediaUrl(channel.profilePic) || "https://cdn-icons-png.flaticon.com/512/149/149071.png"}
-                alt="profile"
-                style={{
-                  width: "105px", height: "105px", borderRadius: "50%",
-                  objectFit: "cover", border: "3px solid rgba(255, 255, 255, 0.15)",
-                  boxShadow: "0 8px 24px rgba(255,0,51,0.25)", background: "#1c1c26"
-                }}
-              />
-              <div>
-                <h1 style={{ margin: 0, fontSize: "28px", fontWeight: "700", color: "#fff", letterSpacing: "-0.5px" }}>
-                  {channel.fullName || channel.username}
-                </h1>
-                <p style={{ color: "#ff4d4d", margin: "4px 0 10px 0", fontSize: "14px", fontWeight: "600" }}>@{channel.username}</p>
-                <div style={{ display: "flex", gap: "16px", color: "#9090a0", fontSize: "14px", fontWeight: "500" }}>
-                  <span><strong style={{ color: "#fff" }}>{channel.subscribers?.length || 0}</strong> subscribers</span>
-                  <span>•</span>
-                  <span><strong style={{ color: "#fff" }}>{videos.length}</strong> videos</span>
-                </div>
-              </div>
-            </div>
 
-            {user?._id !== channel._id && (
-              <button
-                onClick={handleSubscribe}
-                style={{
-                  border: "none",
-                  background: subscribed ? "rgba(255,255,255,0.12)" : "linear-gradient(135deg, #ff0033, #cc0029)",
-                  color: "#fff", padding: "11px 26px", borderRadius: "24px",
-                  cursor: "pointer", fontWeight: "600", fontSize: "14px", transition: "all 0.2s ease",
-                  boxShadow: subscribed ? "none" : "0 4px 14px rgba(255,0,51,0.35)",
-                }}
-              >
-                {subscribed ? "✓ Subscribed" : "+ Subscribe"}
-              </button>
-            )}
-          </div>
-
-          {/* Videos Grid */}
-          <h2 style={{ marginBottom: "20px", fontSize: "22px", fontWeight: "700" }}>Channel Videos</h2>
-          {videos.length === 0 ? (
-            <div style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(255,255,255,0.12)", padding: "50px", borderRadius: "20px", textAlign: "center" }}>
-              <h3 style={{ color: "#fff", margin: "0 0 8px 0" }}>No Videos Uploaded 😕</h3>
-              <p style={{ color: "#80808e", margin: 0 }}>This channel has not uploaded any videos yet.</p>
+        <main className="yt-main">
+          {loading || !channel ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+              <div className="yt-skeleton" style={{ height: "160px", borderRadius: "16px" }} />
+              <SkeletonGrid count={6} />
             </div>
           ) : (
-            <div style={{ 
-              display: "grid", 
-              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", 
-              gap: "24px" 
-            }}>
-              {videos.map((video) => (
-                <Link key={video._id} to={`/video/${video._id}`} style={{ textDecoration: "none", color: "#fff" }}>
-                  <div style={{ background: "#161620", borderRadius: "16px", overflow: "hidden", cursor: "pointer", transition: "all 0.25s ease", border: "1px solid rgba(255,255,255,0.06)" }}
-                       onMouseEnter={(e) => e.currentTarget.style.transform = "translateY(-6px)"}
-                       onMouseLeave={(e) => e.currentTarget.style.transform = "translateY(0)"}>
-                    {(() => {
-                      const rawThumb = video.thumbnail?.trim() || video.videoUrl?.trim() || "";
-                      const thumbUrl = getMediaUrl(rawThumb);
-                      return isVideoUrl(rawThumb) ? (
-                        <video
-                          src={thumbUrl}
-                          muted
-                          preload="metadata"
-                          playsInline
-                          style={{ width: "100%", height: "190px", objectFit: "cover", background: "#111" }}
+            <>
+              {/* Channel Banner + Profile Card */}
+              <div className="yt-channel-hero">
+                <div className="yt-channel-banner" />
+
+                <div className="yt-channel-header-row">
+                  <div className="yt-channel-identity">
+                    <div className="yt-channel-avatar-wrap">
+                      {channel.profilePic ? (
+                        <img
+                          src={getMediaUrl(channel.profilePic)}
+                          alt={displayName}
+                          onError={(e) => {
+                            e.currentTarget.src = DEFAULT_PROFILE;
+                          }}
+                          className="yt-channel-avatar"
                         />
                       ) : (
-                        <img
-                          src={thumbUrl || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800"}
-                          alt={video.title}
-                          onError={(e) => {
-                            e.target.src = "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800";
-                          }}
-                          style={{ width: "100%", height: "190px", objectFit: "cover" }}
-                        />
-                      );
-                    })()}
-                    <div style={{ padding: "16px" }}>
-                      <h3 style={{ margin: "0 0 8px", fontSize: "15px", fontWeight: "600", color: "#fff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{video.title}</h3>
-                      <p style={{ color: "#80808e", fontSize: "13px", margin: "0 0 4px" }}>👁️ {video.views} views</p>
-                      <p style={{ color: "#60606e", fontSize: "12px", margin: 0 }}>
-                        {new Date(video.createdAt).toLocaleDateString()}
-                      </p>
+                        <span className="yt-channel-avatar-fallback">{initialLetter}</span>
+                      )}
+                    </div>
+
+                    <div>
+                      <h1 className="yt-channel-name">{displayName}</h1>
+                      <p className="yt-channel-handle">@{channel.username}</p>
+                      <div className="yt-channel-stats">
+                        <span>
+                          <strong>{channel.subscribers?.length || 0}</strong> subscribers
+                        </span>
+                        <span>•</span>
+                        <span>
+                          <strong>{videos.length}</strong> videos
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </Link>
-              ))}
-            </div>
+
+                  {String(user?._id || user?.id || "") !== String(channel._id) && (
+                    <button
+                      type="button"
+                      onClick={handleSubscribe}
+                      className={`yt-sub-pill ${subscribed ? "subscribed" : ""}`}
+                    >
+                      {subscribed ? (
+                        <>
+                          <FaCheckCircle size={14} /> Subscribed
+                        </>
+                      ) : (
+                        <>
+                          <FaUserPlus size={14} /> Subscribe
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
+                <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Videos</h2>
+                <span className="yt-count-badge">{videos.length} uploads</span>
+              </div>
+
+              {videos.length === 0 ? (
+                <div className="yt-empty-card">
+                  <div className="yt-empty-icon">
+                    <FaVideo />
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>
+                    No videos uploaded yet
+                  </h3>
+                  <p style={{ margin: 0, color: "#aaaaaa" }}>
+                    This channel hasn&apos;t published any videos yet.
+                  </p>
+                </div>
+              ) : (
+                <div className="yt-grid">
+                  {videos.map((video) => (
+                    <VideoCard key={video._id} video={video} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
-        </div>
+        </main>
       </div>
+
+      <style>{`
+        .yt-channel-hero {
+          border-radius: 18px;
+          overflow: hidden;
+          background: #161616;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          margin-bottom: 32px;
+        }
+
+        .yt-channel-banner {
+          height: 130px;
+          background: radial-gradient(circle at 20% 20%, rgba(255, 0, 51, 0.35), transparent 55%),
+            linear-gradient(120deg, #1f1f24 0%, #141418 60%, #2a1218 100%);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .yt-channel-header-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 20px;
+          padding: 20px 28px 24px;
+        }
+
+        .yt-channel-identity {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          flex-wrap: wrap;
+        }
+
+        .yt-channel-avatar-wrap {
+          width: 92px;
+          height: 92px;
+          border-radius: 50%;
+          overflow: hidden;
+          background: linear-gradient(135deg, #ff0033, #a80022);
+          border: 3px solid #161616;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .yt-channel-avatar {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .yt-channel-avatar-fallback {
+          font-size: 36px;
+          font-weight: 700;
+          color: #fff;
+        }
+
+        .yt-channel-name {
+          margin: 0;
+          font-size: 26px;
+          font-weight: 700;
+          letter-spacing: -0.4px;
+        }
+
+        .yt-channel-handle {
+          margin: 4px 0 8px;
+          color: #aaaaaa;
+          font-size: 13.5px;
+          font-weight: 500;
+        }
+
+        .yt-channel-stats {
+          display: flex;
+          gap: 10px;
+          color: #aaaaaa;
+          font-size: 13.5px;
+        }
+
+        .yt-channel-stats strong {
+          color: #f1f1f1;
+        }
+
+        .yt-sub-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 22px;
+          border-radius: 999px;
+          background: #f1f1f1;
+          color: #0f0f0f;
+          font-weight: 600;
+          font-size: 14px;
+        }
+
+        .yt-sub-pill:hover {
+          background: #d9d9d9;
+        }
+
+        .yt-sub-pill.subscribed {
+          background: #272727;
+          color: #f1f1f1;
+        }
+
+        .yt-sub-pill.subscribed:hover {
+          background: #3a3a3a;
+        }
+      `}</style>
     </>
   );
 }

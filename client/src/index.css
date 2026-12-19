@@ -2,42 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================
-   Global Reset & Styling
-   ============================================ */
+:root {
+  --yt-bg: #0f0f0f;
+  --yt-surface: #181818;
+  --yt-elevated: #272727;
+  --yt-elevated-hover: #3a3a3a;
+  --yt-border: rgba(255, 255, 255, 0.1);
+  --yt-text: #f1f1f1;
+  --yt-text-muted: #aaaaaa;
+  --yt-red: #ff0033;
+  --yt-blue: #3ea6ff;
+  --yt-nav-h: 56px;
+  --yt-sidebar-w: 240px;
+  --yt-sidebar-mini-w: 72px;
+}
 
-/* Reset all elements */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* Root elements */
 html {
   scroll-behavior: smooth;
-  width: 100%;
-  height: 100%;
+  color-scheme: dark;
 }
 
 body {
   width: 100%;
-  height: 100%;
-  background-color: #0f0f0f;
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont,
-    "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Fira Sans", "Droid Sans",
-    "Helvetica Neue", sans-serif;
+  min-height: 100vh;
+  background-color: var(--yt-bg);
+  color: var(--yt-text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   overflow-x: hidden;
-  overflow-y: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Root element - should take full viewport */
 #root {
   width: 100%;
   min-height: 100vh;
@@ -45,49 +48,26 @@ body {
   flex-direction: column;
 }
 
-/* ============================================
-   Typography & Text
-   ============================================ */
-
-h1, h2, h3, h4, h5, h6 {
-  margin-bottom: 0.5em;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-p {
-  margin-bottom: 1em;
-}
-
-/* ============================================
-   Links
-   ============================================ */
-
 a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s ease;
 }
-
-a:hover {
-  color: #ff6b6b;
-}
-
-/* ============================================
-   Buttons
-   ============================================ */
 
 button {
   cursor: pointer;
   border: none;
   outline: none;
-  transition: all 0.2s ease;
   font-family: inherit;
   font-size: inherit;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, opacity 0.18s ease;
 }
 
-button:focus {
-  outline: 2px solid #ff6b6b;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--yt-blue);
   outline-offset: 2px;
 }
 
@@ -96,119 +76,221 @@ button:disabled {
   opacity: 0.5;
 }
 
-/* ============================================
-   Forms
-   ============================================ */
-
 input,
 textarea,
 select {
   font-family: inherit;
   font-size: inherit;
-  color: inherit;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-}
-
-/* ============================================
-   Images & Media
-   ============================================ */
-
-img {
-  max-width: 100%;
-  height: auto;
-  display: block;
-}
-
+img,
 video {
   max-width: 100%;
-  height: auto;
   display: block;
 }
 
-/* ============================================
-   Scrollbar Styling
-   ============================================ */
-
-/* For Chrome, Safari and Opera */
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f0f0f;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #272727;
-  border-radius: 4px;
+  background: #2e2e2e;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f3f;
+  background: #4a4a4a;
 }
 
-/* For Firefox */
 * {
-  scrollbar-color: #272727 #0f0f0f;
+  scrollbar-color: #2e2e2e transparent;
   scrollbar-width: thin;
 }
 
-/* ============================================
-   Loading Animation
-   ============================================ */
+/* Shared App Shell Layout */
+.yt-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--yt-bg);
+  color: var(--yt-text);
+}
+
+.yt-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--yt-sidebar-w);
+  padding: 76px 28px 48px;
+  transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.yt-sidebar-collapsed .yt-main {
+  margin-left: var(--yt-sidebar-mini-w);
+}
+
+.yt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 28px 18px;
+}
+
+.yt-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.yt-page-title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.yt-page-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 0, 51, 0.2), rgba(255, 0, 51, 0.05));
+  border: 1px solid rgba(255, 0, 51, 0.3);
+  color: #ff3b5c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.yt-page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--yt-text);
+}
+
+.yt-page-subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--yt-text-muted);
+}
+
+.yt-count-badge {
+  background: var(--yt-elevated);
+  color: #d4d4d4;
+  border: 1px solid var(--yt-border);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.yt-empty-card {
+  margin-top: 28px;
+  padding: 56px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.yt-empty-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: var(--yt-text-muted);
+}
+
+.yt-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--yt-text);
+  color: #0f0f0f;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.yt-btn-primary:hover {
+  background: #d9d9d9;
+}
+
+.yt-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #ff0033, #cc0029);
+  color: #fff;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(255, 0, 51, 0.3);
+}
+
+.yt-btn-accent:hover {
+  filter: brightness(1.08);
+}
+
+.yt-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--yt-elevated);
+  color: var(--yt-text);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.yt-btn-secondary:hover {
+  background: var(--yt-elevated-hover);
+}
+
+/* Skeleton Shimmer */
+@keyframes yt-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.yt-skeleton {
+  background: linear-gradient(90deg, #1d1d1d 25%, #2a2a2a 50%, #1d1d1d 75%);
+  background-size: 800px 100%;
+  animation: yt-shimmer 1.4s infinite linear;
+}
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateY(-10px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-.fade-in {
-  animation: fadeIn 0.3s ease-in;
-}
-
-.slide-in {
-  animation: slideIn 0.3s ease-out;
-}
-
-/* ============================================
-   Utility Classes
-   ============================================ */
-
-/* Hide scrollbar but keep functionality */
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -218,13 +300,6 @@ video {
   display: none;
 }
 
-/* Truncate text */
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .truncate-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -232,111 +307,27 @@ video {
   overflow: hidden;
 }
 
-.truncate-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+@media (max-width: 1024px) {
+  .yt-main,
+  body.yt-sidebar-collapsed .yt-main {
+    margin-left: var(--yt-sidebar-mini-w);
+    padding: 74px 20px 40px;
+  }
 }
-
-/* ============================================
-   Responsive & Mobile
-   ============================================ */
 
 @media (max-width: 768px) {
-  body {
-    font-size: 13px;
+  .yt-main,
+  body.yt-sidebar-collapsed .yt-main {
+    margin-left: 0;
+    padding: 70px 14px 82px;
   }
 
-  h1 {
-    font-size: 24px;
+  .yt-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
   }
 
-  h2 {
-    font-size: 20px;
+  .yt-page-title {
+    font-size: 21px;
   }
-
-  h3 {
-    font-size: 18px;
-  }
-}
-
-@media (max-width: 480px) {
-  body {
-    font-size: 12px;
-  }
-
-  h1 {
-    font-size: 20px;
-  }
-
-  h2 {
-    font-size: 18px;
-  }
-
-  h3 {
-    font-size: 16px;
-  }
-}
-
-/* ============================================
-   Accessibility
-   ============================================ */
-
-/* Reduce motion for users who prefer it */
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: more) {
-  body {
-    background-color: #000;
-  }
-
-  a {
-    text-decoration: underline;
-  }
-}
-
-/* Dark mode (already implemented by default) */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-}
-
-
-
-/* ============================================
-   Fix Chrome Autofill Transparency Issue
-   ============================================ */
-
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-textarea:-webkit-autofill,
-select:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px white inset !important;
-  -webkit-text-fill-color: #000 !important;
-  caret-color: #000 !important;
-  border-radius: 16px;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-/* Prevent transparent text issue */
-input,
-textarea,
-select {
-  color: #000 !important;
-}
-
-/* Placeholder color */
-input::placeholder {
-  color: #9ca3af !important;
-  opacity: 1;
 }

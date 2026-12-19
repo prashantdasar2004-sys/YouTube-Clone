@@ -1,101 +1,55 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { FaBookmark, FaClock, FaFilm, FaFolder, FaHeart } from "react-icons/fa";
 import Navbar from "../../components/Navbar/Navbar";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import VideoCard from "../../components/VideoCard/VideoCard";
+import SkeletonGrid from "../../components/SkeletonGrid/SkeletonGrid";
 import {
   getHistory,
-  getWatchLater,
   getLikedVideos,
   getMyVideos,
+  getWatchLater,
 } from "../../services/api";
 
-const LibrarySection = ({ title, icon, count, seeAllTo, videos, emptyText, emptyLinkTo, emptyLinkText }) => (
-  <section style={{ marginBottom: "42px" }}>
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: "18px",
-        gap: "12px",
-      }}
-    >
+const LibrarySection = ({
+  title,
+  icon,
+  count,
+  seeAllTo,
+  videos,
+  emptyText,
+  emptyLinkTo,
+  emptyLinkText,
+}) => (
+  <section style={{ marginBottom: "40px" }}>
+    <div className="yt-lib-section-head">
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-        <span style={{ fontSize: "22px" }}>{icon}</span>
-        <h2 style={{ margin: 0, fontSize: "22px", fontWeight: "700", color: "#fff" }}>
+        <span className="yt-lib-icon">{icon}</span>
+        <h2 style={{ margin: 0, fontSize: "19px", fontWeight: "700", color: "#f1f1f1" }}>
           {title}
         </h2>
-        <span
-          style={{
-            background: "#272727",
-            color: "#ccc",
-            fontSize: "12px",
-            fontWeight: "600",
-            padding: "3px 10px",
-            borderRadius: "999px",
-          }}
-        >
-          {count}
-        </span>
+        <span className="yt-count-badge">{count}</span>
       </div>
 
       {seeAllTo && (
-        <Link
-          to={seeAllTo}
-          style={{
-            color: "#ff4d4d",
-            textDecoration: "none",
-            fontSize: "14px",
-            fontWeight: "600",
-          }}
-        >
-          See all →
+        <Link to={seeAllTo} className="yt-lib-see-all">
+          View all
         </Link>
       )}
     </div>
 
     {videos.length === 0 ? (
-      <div
-        style={{
-          padding: "28px",
-          border: "1px dashed #333",
-          borderRadius: "16px",
-          background: "#161616",
-          color: "#aaa",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
-      >
+      <div className="yt-lib-empty">
         <span>{emptyText}</span>
         {emptyLinkTo && (
-          <Link
-            to={emptyLinkTo}
-            style={{
-              background: "#272727",
-              color: "#fff",
-              textDecoration: "none",
-              padding: "8px 16px",
-              borderRadius: "20px",
-              fontSize: "13px",
-              fontWeight: "600",
-            }}
-          >
+          <Link to={emptyLinkTo} className="yt-btn-secondary">
             {emptyLinkText}
           </Link>
         )}
       </div>
     ) : (
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-          gap: "22px",
-        }}
-      >
+      <div className="yt-grid">
         {videos.slice(0, 4).map((video) => (
           <VideoCard key={video._id} video={video} />
         ))}
@@ -160,40 +114,31 @@ function Library() {
   return (
     <>
       <Navbar />
-
-      <div
-        style={{
-          display: "flex",
-          background: "#0f0f0f",
-          color: "#fff",
-          minHeight: "100vh",
-        }}
-      >
+      <div className="yt-shell">
         <Sidebar />
 
-        <div
-          style={{
-            flex: 1,
-            marginLeft: "240px",
-            padding: "95px 30px 40px",
-          }}
-        >
-          <h1 style={{ fontSize: "32px", marginBottom: "8px" }}>
-            📚 Library
-          </h1>
-          <p style={{ color: "#aaa", fontSize: "15px", marginBottom: "34px" }}>
-            Your watch history, saved videos, liked videos, and uploads in one place.
-          </p>
+        <main className="yt-main">
+          <div className="yt-page-header">
+            <div className="yt-page-title-group">
+              <div className="yt-page-icon">
+                <FaFolder />
+              </div>
+              <div>
+                <h1 className="yt-page-title">Library</h1>
+                <p className="yt-page-subtitle">
+                  Your history, saved videos, liked videos, and uploads in one place
+                </p>
+              </div>
+            </div>
+          </div>
 
           {loading ? (
-            <div style={{ color: "#aaa", marginTop: "40px" }}>
-              <h2>Loading your library...</h2>
-            </div>
+            <SkeletonGrid count={8} />
           ) : (
             <>
               <LibrarySection
                 title="History"
-                icon="🕒"
+                icon={<FaClock size={15} />}
                 count={historyVideos.length}
                 seeAllTo="/history"
                 videos={historyVideos}
@@ -204,7 +149,7 @@ function Library() {
 
               <LibrarySection
                 title="Watch Later"
-                icon="⏰"
+                icon={<FaBookmark size={15} />}
                 count={watchLaterVideos.length}
                 seeAllTo="/watch-later"
                 videos={watchLaterVideos}
@@ -215,7 +160,7 @@ function Library() {
 
               <LibrarySection
                 title="Liked Videos"
-                icon="❤️"
+                icon={<FaHeart size={15} />}
                 count={likedVideos.length}
                 seeAllTo="/liked"
                 videos={likedVideos}
@@ -226,7 +171,7 @@ function Library() {
 
               <LibrarySection
                 title="Your Uploads"
-                icon="🎬"
+                icon={<FaFilm size={15} />}
                 count={myVideos.length}
                 seeAllTo="/profile"
                 videos={myVideos}
@@ -236,8 +181,54 @@ function Library() {
               />
             </>
           )}
-        </div>
+        </main>
       </div>
+
+      <style>{`
+        .yt-lib-section-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+          gap: 12px;
+        }
+
+        .yt-lib-icon {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: #272727;
+          color: #f1f1f1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .yt-lib-see-all {
+          color: #3ea6ff;
+          font-size: 13.5px;
+          font-weight: 600;
+          padding: 6px 14px;
+          border-radius: 999px;
+        }
+
+        .yt-lib-see-all:hover {
+          background: rgba(62, 166, 255, 0.14);
+        }
+
+        .yt-lib-empty {
+          padding: 22px 24px;
+          border: 1px dashed rgba(255, 255, 255, 0.12);
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.02);
+          color: #aaaaaa;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+      `}</style>
     </>
   );
 }
